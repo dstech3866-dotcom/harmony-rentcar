@@ -66,8 +66,128 @@ function button(text,action,secondary=true){const b=document.createElement('butt
 // vehicle links and is controlled by the dedicated Black Friday admin buttons.
 // Do not render a second, legacy record-only card (which may have zero buttons).
 function isBlackFridayCampaign(p){return /블랙프라이데이|black\s*friday/i.test(p.title||'')}
-function render(items){const area=$('campaignDisplay');if(!area)return;area.replaceChildren();for(const p of items.filter(p=>active(p)&&!isBlackFridayCampaign(p))){
+const colorFields = {
+ title: '제목 글자색',
+ emphasis: '보증금·할인 강조색',
+ rent: '월 렌트료 글자색',
+ description: '설명 글자색',
+ newBackground: '신차 카드 배경색',
+ usedBackground: '아반떼 중고차 카드 배경색',
+ bannerBackground: '중고렌트 배너 배경색',
+ bannerBorder: '배너 테두리색',
+ tileBorder: '가격 카드 테두리색',
+ buttonBackground: '재고 버튼 배경색',
+ buttonText: '재고 버튼 글자색',
+};
+const hexColor = /^#[0-9a-f]{6}$/i;
+
+function fillCardColors(colors = {}) {
+ for (const key of Object.keys(colorFields)) {
+  const input = $('campaignColor-' + key);
+  if (input) input.value = hexColor.test(colors[key]) ? colors[key] : '';
+ }
+}
+
+function readCardColors() {
+ const colors = {};
+ for (const [key, label] of Object.entries(colorFields)) {
+  const value = $('campaignColor-' + key)?.value.trim();
+  if (!value) continue;
+  if (!hexColor.test(value)) throw Error(label + '은 #123ABC 형식으로 입력하세요.');
+  colors[key] = value;
+ }
+ return colors;
+}
+
+function cardSettings(description = '') {
+ const settings = { layout: '', order: Infinity, emphasis: '', summary: '', description: '', showImage: false };
+ const notes = [];
+ for (const line of description.split(/\r?\n/)) {
+  const [key, ...rest] = line.split(':');
+  const value = rest.join(':').trim();
+  if (key === '카드 형식' && ['아반떼', '중고렌트'].includes(value)) settings.layout = value;
+  else if (key === '표시 순서' && /^\d+$/.test(value)) settings.order = Number(value);
+  else if (key === '강조 문구') settings.emphasis = value;
+  else if (key === '요약 문구') settings.summary = value;
+  else if (key === '이미지 보기' && ['표시', '숨김'].includes(value)) settings.showImage = value === '표시';
+  else notes.push(line);
+ }
+ settings.description = notes.join('\n').trim();
+ return settings;
+}
+
+function renderPriceCards(card, promotion, settings) {
+ card.classList.add('campaign-price-card', settings.layout === '아반떼' ? 'campaign-price-avante' : 'campaign-price-used');
+ for (const key of Object.keys(colorFields)) {
+  const value = promotion.cardColors?.[key];
+  if (hexColor.test(value)) card.style.setProperty('--campaign-' + key, value);
+ }
+ const appendText = (parent, tag, className, value) => {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  element.textContent = value;
+  parent.append(element);
+  return element;
+ };
+ appendText(card, 'h3', '', promotion.title || '프로모션');
+ if (settings.emphasis) appendText(card, 'p', 'campaign-price-emphasis', settings.emphasis);
+ if (settings.summary) appendText(card, 'p', 'campaign-price-summary', settings.summary);
+ const grid = document.createElement('div');
+ grid.className = 'campaign-price-grid';
+ for (const entry of promotion.buttons || []) {
+  const tile = document.createElement('div');
+  tile.className = 'campaign-price-tile';
+  if (settings.layout === '아반떼') tile.classList.add(entry.kind === 'new' ? 'campaign-price-new' : 'campaign-price-used-avante');
+  // The optional heading is kept in the existing note field. The search key stays separate.
+  const parts = (entry.note || '').split(';').map(part => part.trim()).filter(Boolean);
+  const heading = parts[0]?.startsWith('표시명:') ? parts.shift().slice(4).trim() : '';
+  appendText(tile, 'h4', '', heading || entry.model || entry.label);
+  if (entry.year) appendText(tile, 'span', 'campaign-price-year', entry.year + '년형');
+  for (const part of parts) {
+   const [year, ...price] = part.split(':');
+   if (price.length && /^\d{4}(?:·\d{4})?년형$/.test(year.trim())) {
+    appendText(tile, 'span', 'campaign-price-year', year.trim());
+    appendText(tile, 'strong', '', price.join(':').trim());
+   } else appendText(tile, 'strong', '', part);
+  }
+  const link = appendText(tile, 'a', 'campaign-price-link', entry.label + ' →');
+  link.href = linkFor(entry);
+  if (settings.layout === '중고렌트') link.setAttribute('aria-label', (heading || entry.model) + ' ' + entry.label);
+  grid.append(tile);
+ }
+ card.append(grid);
+ if (settings.layout === '중고렌트') {
+  const link = appendText(card, 'a', 'campaign-price-all', '전체 중고렌트 재고 확인 →');
+  link.href = dirs.used;
+ }
+ if (settings.description) appendText(card, 'p', 'campaign-price-summary', settings.description);
+ if (settings.showImage && promotion.imagePath) {
+  const details = document.createElement('details');
+  appendText(details, 'summary', '', '프로모션 이미지 보기');
+  const img = document.createElement('img');
+  img.alt = promotion.title || '프로모션 이미지';
+  img.loading = 'lazy';
+  img.src = imageUrl(promotion.imagePath);
+  details.append(img);
+  card.append(details);
+ }
+}
+
+function render(items){const area=$('campaignDisplay');if(!area)return;area.replaceChildren();
+ const visible = items.filter(p => active(p) && !isBlackFridayCampaign(p))
+  .map(p => ({ promotion: p, settings: cardSettings(p.description) }))
+  .sort((a, b) => {
+   const orderA = a.settings.layout ? a.settings.order : Infinity;
+   const orderB = b.settings.layout ? b.settings.order : Infinity;
+   return orderA === orderB ? 0 : orderA - orderB;
+  });
+ for (const { promotion: p, settings } of visible) {
  const card=document.createElement('article');card.className='campaign-card';
+ if (settings.layout && p.buttons?.length) {
+  renderPriceCards(card, p, settings);
+  area.append(card);
+  continue;
+ }
  if(p.imagePath){const img=document.createElement('img');img.alt=p.title||'프로모션 이미지';img.loading='lazy';
   // Storage objects may have been removed or renamed. Keep the published Black Friday campaign visible.
   const isBlackFriday=/블랙프라이데이|black\s*friday/i.test(p.title||'');
@@ -100,8 +220,8 @@ async function write(p){
 }
 async function toggle(p,enabled){try{status('상태 변경 중…');await write({...p,enabled,updatedAt:new Date().toISOString()});status('프로모션 '+(enabled?'표시':'숨김')+' 저장 완료.')}catch(e){status('상태 변경 실패: '+e.message)}}
 async function remove(p){if(!confirm('이 프로모션을 목록에서 삭제할까요? 기존 차량 가격표에는 영향이 없습니다.'))return;try{status('삭제 중…');await write({...p,deleted:true,enabled:false,updatedAt:new Date().toISOString()});status('프로모션 삭제 완료.')}catch(e){status('삭제 실패: '+e.message)}}
-function edit(p){editingId=p.id;$('campaignTitle').value=p.title||'';$('campaignDescription').value=p.description||'';$('campaignKind').value=p.kind||'used';$('campaignModel').value=p.model||'';$('campaignYear').value=p.year||'';$('campaignButtons').value=buttonsText(p);$('campaignStart').value=p.start||'';$('campaignEnd').value=p.end||'';$('campaignImage').value='';$('campaignSave').textContent='프로모션 수정 저장';status('수정 중: '+p.title+' · 이미지를 변경하지 않으면 기존 이미지가 유지됩니다.');$('campaignTitle').scrollIntoView({behavior:'smooth',block:'center'})}
-function reset(){editingId=null;for(const id of ['campaignTitle','campaignDescription','campaignModel','campaignYear','campaignStart','campaignEnd','campaignImage','campaignButtons'])$(id).value='';$('campaignKind').value='used';$('campaignSave').textContent='새 프로모션 등록'}
+function edit(p){editingId=p.id;fillCardColors(p.cardColors);$('campaignTitle').value=p.title||'';$('campaignDescription').value=p.description||'';$('campaignKind').value=p.kind||'used';$('campaignModel').value=p.model||'';$('campaignYear').value=p.year||'';$('campaignButtons').value=buttonsText(p);$('campaignStart').value=p.start||'';$('campaignEnd').value=p.end||'';$('campaignImage').value='';$('campaignSave').textContent='프로모션 수정 저장';status('수정 중: '+p.title+' · 이미지를 변경하지 않으면 기존 이미지가 유지됩니다.');$('campaignTitle').scrollIntoView({behavior:'smooth',block:'center'})}
+function reset(){editingId=null;fillCardColors();for(const id of ['campaignTitle','campaignDescription','campaignModel','campaignYear','campaignStart','campaignEnd','campaignImage','campaignButtons'])$(id).value='';$('campaignKind').value='used';$('campaignSave').textContent='새 프로모션 등록'}
 const QUICK_MODELS=['아반떼','쏘나타','그랜저','팰리세이드','GV70','GV80'];
 function autoButtons(filename){
  const lower=filename.toLowerCase();
@@ -131,8 +251,8 @@ if(quickSave)quickSave.onclick=async()=>{
 };
 $('campaignSave').onclick=async()=>{const btn=$('campaignSave');btn.disabled=true;try{const file=$('campaignImage').files[0],title=$('campaignTitle').value.trim(),model=$('campaignModel').value.trim(),kind=$('campaignKind').value,year=$('campaignYear').value.trim(),start=$('campaignStart').value,end=$('campaignEnd').value;const old=records.find(x=>x.id===editingId);
  if(!title)throw Error('프로모션 제목을 입력하세요.');if(!file&&!old)throw Error('홍보 이미지를 선택하세요.');if(file&&(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024))throw Error('5MB 이하 JPG·PNG·WebP 이미지만 가능합니다.');if(start&&end&&start>end)throw Error('종료일이 시작일보다 빠릅니다.');
- const buttons=parseButtons($('campaignButtons').value);const c=await authorized();let imagePath=old?.imagePath||'';if(file){status('이미지 업로드 중…');const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';imagePath=PREFIX+stamp()+'.'+ext;const uploadFile=await window.harmonyColorize(file);const {error}=await c.storage.from(BUCKET).upload(imagePath,uploadFile,{contentType:uploadFile.type,upsert:false});if(error)throw Error('이미지 업로드 실패: '+error.message)}
- status('프로모션 정보 저장 중…');await write({type:'campaign',id:old?.id||stamp(),title,description:$('campaignDescription').value.trim(),kind,model,year,start,end,buttons,enabled:old?old.enabled!==false:true,imagePath,updatedAt:new Date().toISOString()});reset();status('프로모션 저장 완료. 고객 홈페이지를 새로고침해 확인하세요.');
+ const buttons=parseButtons($('campaignButtons').value),cardColors=readCardColors();const c=await authorized();let imagePath=old?.imagePath||'';if(file){status('이미지 업로드 중…');const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';imagePath=PREFIX+stamp()+'.'+ext;const uploadFile=await window.harmonyColorize(file);const {error}=await c.storage.from(BUCKET).upload(imagePath,uploadFile,{contentType:uploadFile.type,upsert:false});if(error)throw Error('이미지 업로드 실패: '+error.message)}
+ status('프로모션 정보 저장 중…');await write({type:'campaign',id:old?.id||stamp(),title,description:$('campaignDescription').value.trim(),kind,model,year,start,end,buttons,cardColors,enabled:old?old.enabled!==false:true,imagePath,updatedAt:new Date().toISOString()});reset();status('프로모션 저장 완료. 고객 홈페이지를 새로고침해 확인하세요.');
  }catch(e){status('등록/수정 실패: '+e.message)}finally{btn.disabled=false}};
 $('campaignCancelEdit')?.addEventListener('click',()=>{reset();status('수정을 취소했습니다.')});
 async function syncAuth(){const panel=$('campaignManager');if(!panel)return;try{const c=await getClient();const {data}=await c.auth.getSession();const ok=!!data?.session;panel.style.display=ok?'block':'none';if(ok)await reload()}catch(e){panel.style.display='none'}}
