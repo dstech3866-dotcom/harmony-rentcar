@@ -116,6 +116,7 @@ function workspace(active){
  el('menus').hidden=!active;
  el('login-panel').hidden=active;
  el('logout').hidden=!active;
+ el('customer-home').hidden=!active;
  if(active)chooseSection(Math.max(0,sections.findIndex((_,i)=>location.hash==='#menu-'+(i+1))));
  else{editor.removeAttribute('src');customer.removeAttribute('src');}
 }

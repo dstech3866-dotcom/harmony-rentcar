@@ -220,7 +220,26 @@ async function write(p){
 }
 async function toggle(p,enabled){try{status('상태 변경 중…');await write({...p,enabled,updatedAt:new Date().toISOString()});status('프로모션 '+(enabled?'표시':'숨김')+' 저장 완료.')}catch(e){status('상태 변경 실패: '+e.message)}}
 async function remove(p){if(!confirm('이 프로모션을 목록에서 삭제할까요? 기존 차량 가격표에는 영향이 없습니다.'))return;try{status('삭제 중…');await write({...p,deleted:true,enabled:false,updatedAt:new Date().toISOString()});status('프로모션 삭제 완료.')}catch(e){status('삭제 실패: '+e.message)}}
-function edit(p){editingId=p.id;fillCardColors(p.cardColors);$('campaignTitle').value=p.title||'';$('campaignDescription').value=p.description||'';$('campaignKind').value=p.kind||'used';$('campaignModel').value=p.model||'';$('campaignYear').value=p.year||'';$('campaignButtons').value=buttonsText(p);$('campaignStart').value=p.start||'';$('campaignEnd').value=p.end||'';$('campaignImage').value='';$('campaignSave').textContent='프로모션 수정 저장';status('수정 중: '+p.title+' · 이미지를 변경하지 않으면 기존 이미지가 유지됩니다.');$('campaignTitle').scrollIntoView({behavior:'smooth',block:'center'})}
+function edit(p){
+ editingId=p.id;
+ fillCardColors(p.cardColors);
+ const title=$('campaignTitle');
+ title.value=p.title||'';
+ $('campaignDescription').value=p.description||'';
+ $('campaignKind').value=p.kind||'used';
+ $('campaignModel').value=p.model||'';
+ $('campaignYear').value=p.year||'';
+ $('campaignButtons').value=buttonsText(p);
+ $('campaignStart').value=p.start||'';
+ $('campaignEnd').value=p.end||'';
+ $('campaignImage').value='';
+ $('campaignSave').textContent='프로모션 수정 저장';
+ status('수정 중: '+p.title+' · 이미지를 변경하지 않으면 기존 이미지가 유지됩니다.');
+ const details=title.closest('details');
+ if(details)details.open=true;
+ title.focus({preventScroll:true});
+ title.scrollIntoView({block:'center'});
+}
 function reset(){editingId=null;fillCardColors();for(const id of ['campaignTitle','campaignDescription','campaignModel','campaignYear','campaignStart','campaignEnd','campaignImage','campaignButtons'])$(id).value='';$('campaignKind').value='used';$('campaignSave').textContent='새 프로모션 등록'}
 const QUICK_MODELS=['아반떼','쏘나타','그랜저','팰리세이드','GV70','GV80'];
 function autoButtons(filename){
