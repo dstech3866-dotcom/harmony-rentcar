@@ -65,7 +65,7 @@
 /* Keep years and fuel names on one line, as requested. */
 .price-table td.harmony-year,.price-table td.harmony-fuel{white-space:nowrap!important;word-break:keep-all!important}
 </style>
-<link rel="stylesheet" href="/vehicle-conditions.css"><script src="/vehicle-conditions.js"></script></head><body><header><div><small>HARMONY RENTCAR</small><h1>신차렌트 차량 안내</h1><p>제조사 · 차종 · 연료별 가격표 | 표는 좌우로 움직여 확인하세요</p></div></header><main><style>
+<link rel="stylesheet" href="/vehicle-conditions.css"><script src="/vehicle-conditions.js"></script><link rel="stylesheet" href="/banner-view.css"><script type="module" src="/banner-view.js"></script></head><body><header><div><small>HARMONY RENTCAR</small><h1>신차렌트 차량 안내</h1><p>제조사 · 차종 · 연료별 가격표 | 표는 좌우로 움직여 확인하세요</p></div></header><section data-integrated-banners="newcars" hidden aria-label="추가 프로모션"></section><main><style>
 .h-common-promo{display:block;text-decoration:none;background:#f0fdf4;border:1px solid #86efac;border-radius:12px;padding:15px 18px;margin:0 0 17px;color:#14532d;box-shadow:0 2px 8px rgba(22,101,52,.06)}
 .h-common-promo:hover{border-color:#16a34a;background:#e9fbed}
 .h-common-promo .h-promo-new{display:inline-block;background:#16a34a;color:#fff;font-weight:900;font-size:12px;padding:5px 9px;border-radius:6px;margin-right:8px;animation:hPromoPulse 1.8s ease-in-out infinite}
@@ -144,7 +144,7 @@ try{
  const r=await fetch(url,{cache:'no-store'});if(!r.ok)return;
  const data=await r.json();const banners=Array.isArray(data.banners)?data.banners:Array.isArray(data)?data:[data];
  const wrap=document.createElement('div');wrap.id='hPromoBannerList';wrap.style.display='flex';wrap.style.flexDirection='column';wrap.style.gap='12px';
- for(const b of banners){if(b.visible===false||(b.category||'newcars')!=='newcars')continue;
+ for(const b of banners){if((b.visible===false||b.integrated?.version===1)||(b.category||'newcars')!=='newcars')continue;
  const node=template.cloneNode(true);node.removeAttribute('id');
  node.querySelector('.h-promo-title').textContent=b.title||'특별 프로모션';
  node.querySelector('[style*="display:block"]').textContent=b.subtitle||'';

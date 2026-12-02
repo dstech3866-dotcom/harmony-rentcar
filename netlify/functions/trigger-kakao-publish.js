@@ -19,6 +19,7 @@ exports.handler = async (event) => {
     if (!auth.ok) return json(401,{error:'관리자 인증이 만료되었습니다.'});
     const user = await auth.json();
     if (!user.id) return json(401,{error:'로그인이 필요합니다.'});
+    if (user.app_metadata?.harmony_admin !== true) return json(403,{error:'관리자 권한이 필요합니다.'});
     const metaResponse = await fetch(SUPABASE+'/storage/v1/object/public/gallery/inventory/kakao-preview.json?verify='+Date.now(),{headers:{'cache-control':'no-cache'}});
     if (!metaResponse.ok) return json(409,{error:'게시된 이미지 설정을 확인할 수 없습니다.'});
     const meta = await metaResponse.json();

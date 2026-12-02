@@ -1,0 +1,7 @@
+[data-integrated-banners] {max-width:1080px;margin:12px auto;padding-inline:12px;display:grid;gap:10px}
+[data-integrated-banners][hidden] {display:none}
+.harmony-custom-banner {border-radius:12px;padding:16px;overflow-wrap:anywhere;border:1px solid #cadcdb}
+.harmony-custom-banner h2 {font:inherit;font-size:var(--banner-size);margin:0 0 6px}
+.harmony-custom-banner p {margin:4px 0 8px}
+.harmony-custom-banner-action {display:inline-block;padding:7px 12px;border-radius:7px;text-decoration:none}
+@media(max-width:600px){.harmony-custom-banner h2{font-size:var(--banner-mobile-size)}}

@@ -1,0 +1,10 @@
+#items {padding:0;list-style:none;display:grid;gap:6px}
+.banner-list-row {display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #d5e1e2;border-radius:8px;padding:8px}
+.banner-list-details {min-width:0;display:grid;gap:4px}
+.banner-list-title {text-align:left;overflow-wrap:anywhere}
+.banner-list-info {display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 6px;font-size:13px;color:#335b62}
+.banner-list-state {font-weight:700;background:#e7f4f2;color:#235b55;border-radius:4px;padding:1px 5px;white-space:nowrap}
+.banner-list-state[data-visible=false] {background:#edf0f0;color:#455659}
+.banner-list-order {flex:none;display:flex;gap:4px}
+.banner-list-order button {padding:5px}
+@media(max-width:385px){.banner-list-row {align-items:start;flex-direction:column}}

@@ -187,7 +187,7 @@ async function readInventory(kind) {
 }
 
 async function init() {
-  const {createClient} = await import('https://esm.sh/@supabase/supabase-js@2').catch(() => {
+  const {createClient} = await import('/admin/production-storage.js').catch(() => {
     throw new Error('관리자 로그인 모듈을 불러오지 못했습니다. 연결 상태를 확인해 주세요.');
   });
   client = createClient(rules.project, 'sb_publishable_OFGuCgOffh-ofXnDu80eAA_9Z1wQclO');

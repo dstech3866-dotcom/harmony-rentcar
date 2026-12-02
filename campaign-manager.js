@@ -5,7 +5,7 @@ const BUCKET='gallery', PREFIX='harmony-campaign-', RECORD_PREFIX='harmony-campa
 const $=id=>document.getElementById(id);
 const dirs={used:'/cars/',new:'/newcars/',newlease:'/newlease/',usedlease:'/usedlease/',used612:'/used612/'};
 let client=null,records=[],editingId=null;
-async function getClient(){if(client)return client;const mod=await import('https://esm.sh/@supabase/supabase-js@2');client=window.__harmonySharedClient?window.__harmonySharedClient(mod,SUPABASE_BASE_URL,KEY):mod.createClient(SUPABASE_BASE_URL,KEY);return client}
+async function getClient(){if(client)return client;const mod=await import('/admin/production-storage.js');client=window.__harmonySharedClient?window.__harmonySharedClient(mod,SUPABASE_BASE_URL,KEY):mod.createClient(SUPABASE_BASE_URL,KEY);return client}
 async function authorized(){const c=await getClient();const {data,error}=await c.auth.getSession();if(error)throw error;if(!data.session)throw Error('관리자 로그인이 필요합니다.');return c}
 function todayKST(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
 function active(p){const t=todayKST();return p.enabled!==false&&!p.deleted&&(!p.start||t>=p.start)&&(!p.end||t<=p.end)}

@@ -1,0 +1,38 @@
+[hidden]{display:none!important}
+#login{display:grid;gap:12px}
+#editor,#customer{display:block;border:1px solid #d5e1e2;border-radius:10px;width:100%;background:white}
+#editor{height:200px;overflow:hidden}
+#customer-viewport{height:clamp(300px,55dvh,650px);margin:12px auto 0;overflow:hidden;border:1px solid #d5e1e2;border-radius:10px}
+#customer{border:0;max-width:none;transform-origin:top left}
+#customer-panel .actions{margin-top:10px}
+#shared-image{display:block;max-width:100%;max-height:500px;object-fit:contain;margin:12px auto}
+#section-title{font-size:20px;margin-bottom:0}
+#vertical-form{margin:12px 0}
+@media(max-width:760px){#customer-viewport{height:70dvh}#customer-panel{scroll-margin-top:120px}}
+
+#save-status{padding:8px 10px;border-radius:7px;background:#ecf6f3;margin:0} #save-status[data-outcome=error]{background:#fcece8;color:#8a352e} #image-dialog img{max-height:78dvh} @media(min-width:761px){#customer-panel{align-self:start}}
+
+body > .shell-header {
+ position:static;min-height:0;display:block;
+ padding:10px max(20px,calc((100vw - 1180px)/2)) 8px;
+}
+.shell-brand {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#menus {position:static;margin:8px 0 0;padding:0;background:none;gap:6px}
+#menus button {flex:1 1 0;min-width:0;text-align:center;white-space:normal;word-break:keep-all;padding:7px}
+#menus button[aria-current=true] {background:#23606b;color:#fff;border-color:#a9cfd0}
+body > main {padding-top:12px}
+#customer-viewport {height:clamp(280px,56dvh,680px)}
+#customer-panel {top:12px;max-height:calc(100dvh - 24px)}
+#customer-dialog {width:min(1100px,96vw);max-width:96vw;padding:12px}
+#customer-dialog::backdrop {background:#173e4988}
+.preview-dialog-header {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.preview-dialog-header h3 {margin:0}
+#customer-large {width:100%;height:78dvh;border:1px solid #d5e1e2;border-radius:8px}
+@media(max-width:760px) {
+ body > .shell-header {padding:8px 12px}
+ #menus {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #menus button {min-height:40px;font-size:13px;line-height:1.3}
+ body > main {padding-top:8px}
+ #customer-panel {position:static;max-height:none}
+ #customer-viewport {height:65dvh}
+}

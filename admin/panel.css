@@ -1,0 +1,11 @@
+.integrated-hidden{display:none!important}
+.integrated-ancestor{display:contents!important}
+body:has(.integrated-hidden){padding:0!important;margin:0!important;background:white}
+body:has(.integrated-hidden) :is(input:not([type=checkbox]),select,textarea,button,img){max-width:100%;box-sizing:border-box}
+body:has(.integrated-hidden) :is(#inventoryAdmin,#contentAdmin,#shortAdmin,#campaignManager,#avantePromoAdmin,#promoAdmin,#hPromoSelector,#hBannerAdmin,#hColorPanel,#adminPanel){width:auto!important;max-width:100%!important;margin:8px!important}
+
+.integrated-promo-details{border:1px solid #cbdadb;border-radius:8px;margin:12px 0;padding:8px}
+.integrated-promo-details summary{cursor:pointer;font-weight:700}
+.campaign-actions{display:flex;flex-wrap:wrap;gap:8px}
+
+.integrated-loading body{visibility:hidden}

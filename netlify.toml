@@ -4,3 +4,11 @@
 [[edge_functions]]
   function = "kakao-og"
   path = "/"
+
+[[edge_functions]]
+  function = "kakao-latest"
+  path = "/kakao-daily/latest.jpg"
+
+[[edge_functions]]
+  function = "kakao-latest"
+  path = "/kakao-vertical-daily/latest.jpg"

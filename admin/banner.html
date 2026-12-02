@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>통합 배너 편집</title><link rel="stylesheet" href="/admin/design.css"><link rel="stylesheet" href="/admin/banner-list.css"><link rel="stylesheet" href="/banner-view.css"><script type="module" src="/admin/banner.js"></script>
+</head>
+<body>
+<section class="panel">
+<h2>통합 배너</h2>
+<p role="status" id="status">관리자 권한 확인 중</p>
+<div id="controls" hidden>
+<div class="actions">
+<button type="button" id="new">새 배너</button><button type="button" id="reload">다시 불러오기</button>
+<a class="link-button" href="/admin/used612-banner.html">6·12개월 고정 배너</a>
+</div>
+<ol id="items"></ol>
+<form id="banner-form" class="editor">
+<label>제목 <input name="title" required maxlength="120"></label>
+<label>설명 <input name="subtitle" maxlength="300"></label>
+<fieldset><legend>게시 위치</legend><div id="locations" class="actions"></div></fieldset>
+<div class="columns">
+<label>PC 글씨 크기 <input name="fontSize" type="number" min="12" max="34" required></label>
+<label>모바일 글씨 크기 <input name="mobileSize" type="number" min="12" max="34" required></label>
+<label>글씨 굵기 <select name="weight"><option>400</option><option>500</option><option>600</option><option>700</option><option>800</option><option>900</option></select></label>
+<label>글씨 색 <input name="color" type="color"></label>
+<label>배경색 <input name="background" type="color"></label>
+<label>버튼 글씨 색 <input name="buttonColor" type="color"></label>
+<label>버튼 배경색 <input name="buttonBackground" type="color"></label>
+<label>버튼 문구 <input name="button" maxlength="40"></label>
+<label>버튼 링크 <input name="href" maxlength="2048" placeholder="/cars/ 또는 https://"></label>
+</div>
+<div id="preview" aria-label="편집 중 배너 미리보기"></div>
+<div class="actions"><button class="primary" id="save">저장</button><button type="button" id="toggle" hidden></button><button type="button" id="delete" hidden>삭제</button></div>
+</form>
+</div>
+</section>
+</body></html>
