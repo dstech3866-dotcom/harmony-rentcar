@@ -1,0 +1,7 @@
+[hidden]{display:none!important}
+body{background:#fff}
+main{padding:14px;max-width:780px}
+#live{display:block;width:100%;height:auto;border:1px solid #d2dfdf;border-radius:8px}
+input[type=file]{width:100%}
+
+#arrangement{display:block;width:100%;height:auto;border:1px solid #d2dfdf;border-radius:8px}

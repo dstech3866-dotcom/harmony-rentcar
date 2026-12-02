@@ -5,7 +5,9 @@ from zoneinfo import ZoneInfo
 from PIL import Image, ImageDraw, ImageFont
 from urllib.request import Request, urlopen
 from io import BytesIO
+from kakao_photo import top_frame
 import json
+import re
 
 ROOT = Path(__file__).resolve().parents[1]
 now = datetime.now(ZoneInfo("Asia/Seoul"))
@@ -60,10 +62,7 @@ if im is None:
 
 # Preserve the whole original design (including its bottom CTA) without covering it.
 # Reserve a separate 96-pixel footer for the daily date inside 1200x630.
-canvas = Image.new("RGB", (1200, 630), "white")
-art = im.resize((1017, 534), Image.Resampling.LANCZOS)
-canvas.paste(art, ((1200 - art.width) // 2, 0))
-im = canvas
+im = top_frame(im, metadata.get("kkomi"), now.weekday(), ROOT)
 draw = ImageDraw.Draw(im)
 
 font_candidates = [
@@ -93,7 +92,10 @@ draw.text((left + first_width, 581), weekday_text, font=font, anchor="lm", fill=
 
 out = ROOT / "kakao-daily" / f"{day}.jpg"
 out.parent.mkdir(parents=True, exist_ok=True)
-im.save(out, quality=95, optimize=True)
+# A revision marker binds the public JPEG to the exact saved configuration and KST day.
+revision = re.sub(r"[^A-Za-z0-9]", "", str(metadata.get("updatedAt", "")))[:60]
+comment = f"HARMONY-KAKAO:{day}:{revision}".encode("ascii")
+im.save(out, quality=95, optimize=True, comment=comment)
 # Stable Open Graph image URL; overwritten with the newest date each day.
-im.save(out.parent / "latest.jpg", quality=95, optimize=True)
+im.save(out.parent / "latest.jpg", quality=95, optimize=True, comment=comment)
 print(f"Created {out} from original design: {label}")

@@ -155,7 +155,25 @@ body:not(.h-admin-mode) .promo-admin {display:none!important}
 #hHomePromoBanners .h-home-banner-wrap:has(.h-banner-model-actions a)>.h-banner-model-actions{margin:0!important;padding:8px 20px 18px!important;position:relative;z-index:2}
 #hHomePromoBanners .h-home-banner-wrap:has(.h-banner-model-actions a):hover{box-shadow:0 6px 18px #102c4b15}
 @media(max-width:620px){#hHomePromoBanners .h-home-banner-wrap:has(.h-banner-model-actions a)>.h-home-banner{padding-bottom:4px!important;min-height:120px!important}#hHomePromoBanners .h-home-banner-wrap:has(.h-banner-model-actions a)>.h-banner-model-actions{padding:8px 14px 16px!important}}
-</style><section id="hHomePromoBanners" aria-label="신차렌트 특별 프로모션 배너"><a class="h-home-banner" data-default-promo-guide href="newcars/"><span class="h-home-new">EVENT</span><span class="h-home-title">신차렌트 특별 프로모션 확인하기</span><span class="h-home-subtitle">현재 진행 중인 프로모션을 확인하세요.</span></a></section>
+</style><link rel="stylesheet" href="/quiz/customer.css">
+<section id="daily-quiz" aria-labelledby="daily-quiz-title" hidden>
+  <div class="quiz-line">
+    <img data-quiz="image" alt="꼬미" width="58" height="58">
+    <div><h2 id="daily-quiz-title">꼬미의 오늘의 퀴즈 <time data-quiz="date"></time></h2><p data-quiz="question"></p></div>
+    <button data-quiz="reveal" type="button" aria-controls="daily-quiz-answer">정답 확인</button>
+  </div>
+  <p data-quiz="status" role="status"></p>
+  <details data-quiz="art-detail" hidden><summary>홍보 이미지 보기</summary>
+    <img data-quiz="art" alt="이 날짜에 등록된 홍보 이미지">
+    <p data-quiz="art-status" role="status"></p>
+  </details>
+  <div data-quiz="result" id="daily-quiz-answer" aria-live="polite" hidden>
+    <strong data-quiz="answer"></strong><p data-quiz="explanation"></p><p data-quiz="message"></p>
+    <div data-quiz="links"></div>
+  </div>
+</section>
+<script type="module" src="/quiz/customer.js"></script>
+<section id="hHomePromoBanners" aria-label="신차렌트 특별 프로모션 배너"><a class="h-home-banner" data-default-promo-guide href="newcars/"><span class="h-home-new">EVENT</span><span class="h-home-title">신차렌트 특별 프로모션 확인하기</span><span class="h-home-subtitle">현재 진행 중인 프로모션을 확인하세요.</span></a></section>
 <script id="hHomeBannerScript">
 (async()=>{
 const holder=document.getElementById('hHomePromoBanners');if(!holder)return;
@@ -1355,9 +1373,9 @@ $('hPromoDelete').onclick=async()=>{
    const stamp=Date.now();const imagePath='inventory/kakao-preview/'+stamp+'.jpg';
    const {error:imageError}=await client.storage.from('gallery').upload(imagePath,kakaoBlob,{contentType:'image/jpeg',upsert:false,cacheControl:'31536000'});
    if(imageError)throw imageError;
-   const payload=new Blob([JSON.stringify({version:1,image:imagePath,updatedAt:new Date().toISOString()})],{type:'application/json'});
-   const {error:metaError}=await client.storage.from('gallery').upload('inventory/kakao-preview.json',payload,{contentType:'application/json',upsert:true,cacheControl:'0'});
-   if(metaError)throw metaError;
+   const {updateMetadata}=await import('/kakao-kkomi/store.js');
+   await updateMetadata(client,{version:1,image:imagePath});
+
    // Confirm that the public metadata now points to the newly uploaded file.
    const checkUrl=client.storage.from('gallery').getPublicUrl('inventory/kakao-preview.json').data.publicUrl+'?verify='+Date.now();
    const checkResponse=await fetch(checkUrl,{cache:'no-store'});

@@ -22,7 +22,7 @@ const sections=[
   ['기존 분납 관리자','/deposit-installment/?admin&integratedPanel=deposit','/deposit-installment/'],
   ['기존 연령 관리자','/age23/?admin&integratedPanel=age','/age23/']]],
  ['카카오톡 및 홍보 이미지 관리',home,[
-  ['대표 이미지 · 색상',legacy('kakao')],['공유 이미지','images']]]
+  ['대표 이미지 · 색상',legacy('kakao')],['공유 이미지','images'],['꼬미의 오늘의 퀴즈','/quiz/admin.html'],['재고현황 링크 · 꼬미 사진','/kakao-kkomi/admin.html']]]
 ];
 let section=0, tool=0, refreshTimer, layoutObserver, mutationObserver, imageRequest=0;
 const editor=el('editor'), customer=el('customer');
@@ -35,7 +35,7 @@ function showCustomer(address){
  customer.src=url.href;
 }
 function updatePreviewMode(){
- const images=section===3;
+ const images=section===3&&tool!==2;
  el('preview-title').textContent=images?'실제 공유 이미지 미리보기':'실시간 고객 화면';
  el('image-view').hidden=!images;
  el('customer-controls').hidden=images;
@@ -67,9 +67,10 @@ function chooseTool(index){
  else if(editor.getAttribute('src')!==destination){editor.style.height='200px';editor.src=destination;}
  else applyStockToEditor();
  el('stock-picker').hidden=section!==0||index!==0;
+ if(section===3&&index===3)el('image-kind').value='daily';
  if(section===3&&index===0)el('image-kind').value='og';
  Array.from(el('tools').children).forEach((child,i)=>child.setAttribute('aria-current',String(i===tool)));
- if(section!==3)showCustomer(section===0&&index===0?paths.get(key):customerAddress||defaultPage);
+ if(section!==3||index===2)showCustomer(section===0&&index===0?paths.get(key):customerAddress||defaultPage);
  updatePreviewMode();
 }
 function chooseSection(index){
@@ -150,7 +151,7 @@ el('image-zoom').onclick=()=>{
  if(!image.complete||!image.naturalWidth)return;
  el('large-image').src=image.src;el('image-dialog').showModal();
 };
-setInterval(()=>{if(section===3&&!document.hidden)void showImage();},60_000);
+setInterval(()=>{if(section===3&&tool!==2&&!document.hidden)void showImage();},60_000);
 el('menus').append(...sections.map(([name],i)=>button(name,()=>chooseSection(i))));
 el('product').append(...products.map(([name,url])=>new Option(name,url)));
 el('product').onchange=()=>showCustomer(el('product').value);
@@ -244,7 +245,7 @@ addEventListener('message',event=>{
  if(error)return;
  clearTimeout(refreshTimer);
  refreshTimer=setTimeout(()=>{
-  if(section===3){void showImage();return;}
+  if(section===3&&tool!==2){void showImage();return;}
   const selected=products.some(([,url])=>url===address)?address:el('product').value;
   if(key)showCustomer(selected);
  },350);
