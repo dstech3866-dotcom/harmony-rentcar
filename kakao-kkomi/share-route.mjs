@@ -7,6 +7,6 @@ export function cardFor(url, now = Date.now()){
   const day=new Date(date+'T00:00:00Z');
   if(!Number.isFinite(+day)||day.toISOString().slice(0,10)!==date||(!promo&&[0,6].includes(day.getUTCDay())))return null;
   const publishAt=Date.parse(date+'T07:00:00+09:00');
-  return {date,card,promo,published:now>=publishAt};
+  return {date,card,promo,published:promo||now>=publishAt};
 }
 export const cardKey=card=>'inventory/kakao-preview/'+card+'.jpg';

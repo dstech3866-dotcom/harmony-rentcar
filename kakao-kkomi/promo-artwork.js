@@ -104,9 +104,7 @@ export function initPromoArtwork(client,metadata){
       const url=await link;
       const output=$('promo-link');output.value=url;$('promo-link-field').hidden=false;
       if(!copied){try{await navigator.clipboard.writeText(url);copied=true;}catch{}}
-      const later=Date.now()<Date.parse(date+'T07:00:00+09:00');
-      status.textContent=(copied?'홈페이지 통합 발송용 링크를 복사했습니다.':'아래 링크를 선택해 복사하세요.')+
-        (later?' 미리보기는 게시일 오전 7시부터 표시됩니다.':'');
+      status.textContent=copied?'홈페이지 통합 발송용 링크를 복사했습니다.':'아래 링크를 선택해 복사하세요.';
       if(!copied){output.focus();output.select();}
     }catch(error){status.textContent='링크를 만들지 못했습니다 · '+error.message;}
     finally{setBusy(false);}
