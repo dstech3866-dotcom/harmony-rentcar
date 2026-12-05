@@ -38,7 +38,7 @@ async function initialize(){
  }
 }
 
-if(slug){
+if(slug&&!new URLSearchParams(location.search).has('admin')){
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initialize,{once:true});
  else void initialize();
 }

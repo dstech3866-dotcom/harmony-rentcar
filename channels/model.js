@@ -6,9 +6,10 @@ export const defaults={
  daangn:{...appearance,title:'장기렌트 맞춤 상담',highlight:'합리적인 월 렌트료, 전국 비대면 계약 상담',note:'신차·중고차 즉시출고 안내',visible:true}
 };
 export const validSlug=slug=>/^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/.test(slug);
-export const pathFor=slug=>Object.hasOwn(defaults,slug)?'/'+slug+'/':'/channel/'+slug+'/';
+export const pathFor=slug=>slug==='agency'?'/':slug==='daangn'?'/daangn/':'/channel/'+slug+'/';
 export function slugFor(path){
- const match=/^\/(?:channel\/([a-z0-9-]+)|(agency|daangn))\/?$/.exec(path);
+ if(path==='/'||path==='/index.html')return 'agency';
+ const match=/^\/(?:channel\/([a-z0-9-]+)|(daangn))\/?$/.exec(path);
  if(!match)return null;
  const slug=match[1]||match[2];
  return validSlug(slug)&&(!match[1]||!Object.hasOwn(defaults,slug))?slug:null;

@@ -2,15 +2,20 @@ import {createClient} from './production-storage.js';
 import {appearance,channel,defaults,pathFor,readChannels,storageKey,validSlug} from '/channels/model.js';
 const client=createClient();
 const $=id=>document.getElementById(id);
-const form=$('form'), select=$('select'), preview=$('preview');
+const form=$('form'), select=$('select');
+const embedded=window.parent!==window;
+const labels={agency:'기존 홈페이지(에이전시용)',daangn:'당근 광고용'};
 let revision, channels, pending, active, dirty=false;
 const status=message=>{$('status').textContent=message;};
-const values=()=>channel({...Object.fromEntries(new FormData(form)),visible:form.elements.visible.checked});
+const values=()=>channel(Object.fromEntries([...form.elements].filter(field=>field.name).map(field=>[field.name,field.type==='checkbox'?field.checked:field.value])));
+function notify(type,extra={}){
+ if(embedded)window.parent.postMessage({type,slug:active,...extra},location.origin);
+}
 function previewUpdate(){
- preview.contentWindow?.postMessage({type:'harmony-channel-draft',slug:active,value:values()},location.origin);
+ notify('harmony-channel-draft',{value:values()});
 }
 function options(){
- select.replaceChildren(...Object.keys({...defaults,...channels}).map(key=>new Option(key,key)));
+ select.replaceChildren(...Object.keys({...defaults,...channels}).map(key=>new Option(Object.hasOwn(labels,key)?labels[key]:key,key)));
  if(pending&&!Object.hasOwn(channels,pending))select.add(new Option(pending+' · 저장 대기',pending));
 }
 function open(slug){
@@ -22,10 +27,10 @@ function open(slug){
   else form.elements[key].value=item;
  }
  $('channel-url').value=new URL(pathFor(slug),location.origin).href;
- preview.src=pathFor(slug)+'?channel_preview=1';
+ notify('harmony-channel-select');
 }
 window.addEventListener('message',event=>{
- if(event.origin===location.origin&&event.source===preview.contentWindow&&event.data?.type==='harmony-channel-ready'&&event.data.slug===active)previewUpdate();
+ if(event.origin===location.origin&&event.source===window.parent&&event.data?.type==='harmony-channel-ready'&&event.data.slug===active)previewUpdate();
 });
 form.oninput=()=>{dirty=true;previewUpdate();};
 select.onchange=()=>{
@@ -42,8 +47,6 @@ $('restore').onclick=()=>{
  for(const [key,value] of Object.entries(appearance))form.elements[key].value=value;
  dirty=true;previewUpdate();status('기본 디자인을 미리보고 있습니다. 저장하면 반영됩니다.');
 };
-$('pc').onclick=()=>preview.classList.remove('mobile');
-$('mobile').onclick=()=>preview.classList.add('mobile');
 $('copy').onclick=async()=>{
  const field=$('channel-url');
  try{await navigator.clipboard.writeText(field.value);status('채널 주소를 복사했습니다.');}
@@ -74,9 +77,10 @@ form.onsubmit=async event=>{
   };
   const confirmed=await (navigator.locks?navigator.locks.request('harmony-promotion-channels',write):write());
   ({revision,channels}=confirmed);pending=null;dirty=false;options();select.value=key;
+  notify('harmony-channel-saved');
   status('저장했습니다. 같은 채널 주소에서 변경 내용을 확인할 수 있습니다.');
  }catch(error){status('저장 실패 · '+error.message);}
  finally{locked.forEach(e=>e.disabled=false);}
 };
-try{await authorize();({revision,channels}=await readChannels());open('agency');$('workspace').hidden=false;status('등록된 채널을 불러왔습니다.');}
+try{await authorize();({revision,channels}=await readChannels());open('agency');$('workspace').hidden=false;$('standalone').hidden=embedded;status('등록된 채널을 불러왔습니다.');}
 catch(error){status(error.message);}

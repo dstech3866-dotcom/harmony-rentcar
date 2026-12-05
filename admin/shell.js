@@ -1,4 +1,5 @@
 import {createClient,imageBase} from './production-storage.js';
+import {pathFor,validSlug} from '/channels/model.js';
 
 const auth=createClient().auth;
 const el=id=>document.getElementById(id);
@@ -14,7 +15,7 @@ const sections=[
   ['엑셀 · 차량 사진 및 안내',legacy('inventory')],
   ['V19.7 가격표','/v19-7/','/cars/']]],
  ['프로모션 및 배너 통합 관리',home,[
-  ['프로모션 · 12월 C안',legacy('campaign')],['통합 배너','/admin/banner.html'],['홍보 채널 관리','/admin/channels.html','/agency/'],
+  ['프로모션 · 12월 C안',legacy('campaign')],['통합 배너','/admin/banner.html'],['홍보 채널 관리','/admin/channels.html'],
   ['대상 차량',legacy('targets')],
   ['6·12개월 고정 배너','/admin/used612-banner.html','/used612/']]],
  ['차량 계약 조건 통합 관리','/cars/',[
@@ -26,19 +27,40 @@ const sections=[
 ];
 let section=0, tool=0, refreshTimer, layoutObserver, mutationObserver, imageRequest=0;
 const editor=el('editor'), customer=el('customer');
+let previewSlug=null, customerAddress=home;
+const channelTool=()=>sections[section][2][tool]?.[1]==='/admin/channels.html';
 const button=(label,cb)=>Object.assign(document.createElement('button'),{type:'button',textContent:label,onclick:cb});
 function showCustomer(address){
+ customerAddress=address;
  el('product').value=address;
  el('open-customer').href=address;
  const url=new URL(address,location.origin);
  url.searchParams.set('_preview',Date.now());
+ if(channelTool())url.searchParams.set('channel_preview','1');
  customer.src=url.href;
 }
+window.addEventListener('message',event=>{
+ if(event.origin!==location.origin||!channelTool())return;
+ const {type,slug,value}=event.data||{};
+ if(typeof slug!=='string'||!validSlug(slug))return;
+ if(event.source===editor.contentWindow){
+  if(type==='harmony-channel-select'||(type==='harmony-channel-saved'&&slug===previewSlug)){
+   previewSlug=slug;
+   showCustomer(pathFor(slug));
+  }else if(type==='harmony-channel-draft'&&slug===previewSlug){
+   customer.contentWindow?.postMessage({type,slug,value},location.origin);
+  }
+ }else if(event.source===customer.contentWindow&&type==='harmony-channel-ready'&&slug===previewSlug){
+  editor.contentWindow?.postMessage({type,slug},location.origin);
+ }
+});
 function updatePreviewMode(){
  const images=section===3&&tool!==2;
  el('preview-title').textContent=images?'실제 공유 이미지 미리보기':'실시간 고객 화면';
  el('image-view').hidden=!images;
  el('customer-controls').hidden=images;
+ el('product').closest('label').hidden=channelTool();
+ sizeCustomer();
  if(images)void showImage();
  else imageRequest++;
 }
@@ -56,6 +78,7 @@ function applyStockToEditor(){
 }
 function chooseTool(index){
  tool=index;
+ previewSlug=channelTool()?'agency':null;
  const [,defaultPage,tools]=sections[section];
  const [,address,customerAddress]=tools[index];
  const key=el('stock-product').value;
@@ -81,7 +104,7 @@ function chooseSection(index){
  el('condition-picker').hidden=section!==2;
  el('condition-editor').value='0';
  el('tools').replaceChildren(...(section===2?[]:tools.map(([name],i)=>button(name,()=>chooseTool(i)))));
- chooseTool(0);
+ chooseTool(index===1&&new URLSearchParams(location.search).get('tool')==='channels'?tools.findIndex(([,address])=>address==='/admin/channels.html'):0);
  history.replaceState(null,'','#menu-'+(section+1));
 }
 el('stock-product').append(...inventory.map(([key,label])=>new Option(label,key)));
@@ -155,10 +178,9 @@ setInterval(()=>{if(section===3&&tool!==2&&!document.hidden)void showImage();},6
 el('menus').append(...sections.map(([name],i)=>button(name,()=>chooseSection(i))));
 el('product').append(...products.map(([name,url])=>new Option(name,url)));
 el('product').onchange=()=>showCustomer(el('product').value);
-el('refresh').onclick=()=>showCustomer(el('product').value);
+el('refresh').onclick=()=>showCustomer(customerAddress);
 el('zoom-customer').onclick=()=>{
- const address=el('product').value;
- if(!products.some(([,path])=>path===address))return;
+ const address=customerAddress;
  el('customer-large').src=address;
  el('customer-dialog').showModal();
 };
@@ -172,7 +194,7 @@ const viewport=el('customer-viewport');
 function sizeCustomer(){
  const {clientWidth,clientHeight}=viewport;
  if(!clientWidth)return;
- const width=customer.classList.contains('mobile')?Math.min(clientWidth,390):Math.max(clientWidth,640);
+ const width=customer.classList.contains('mobile')?Math.min(clientWidth,390):Math.max(clientWidth,channelTool()?1024:640);
  const scale=Math.min(1,clientWidth/width);
  customer.style.width=width+'px';
  customer.style.height=clientHeight/scale+'px';
