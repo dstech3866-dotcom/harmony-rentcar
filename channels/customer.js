@@ -1,7 +1,7 @@
 import {channel,defaults,readChannels,slugFor} from './model.js';
 const slug=slugFor(location.pathname);
 
-function show(data){
+function show(data,focus=false){
  document.querySelector('#harmony-channel-message')?.remove();
  if(!data)return;
  const value=channel(data);
@@ -23,19 +23,44 @@ function show(data){
  if(value.note)section.append(note);
  const anchor=document.querySelector('body > header');
  if(anchor)anchor.after(section);
+ if(focus)section.scrollIntoView({block:'nearest'});
 }
 async function initialize(){
  const css=document.createElement('link');css.rel='stylesheet';css.href='/channels/customer.css';document.head.append(css);
  const preview=new URLSearchParams(location.search).has('channel_preview')&&window.parent!==window;
+ let hasDraft=false;
  if(preview){
   window.addEventListener('message',event=>{
-   if(event.origin===location.origin&&event.source===window.parent&&event.data?.type==='harmony-channel-draft'&&event.data.slug===slug)show(event.data.value);
+   if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='harmony-channel-draft'||event.data.slug!==slug)return;
+   hasDraft=true;
+   show(event.data.value,event.data.focus===true);
   });
   window.parent.postMessage({type:'harmony-channel-ready',slug},location.origin);
- }else{
-  try{const {channels}=await readChannels();show(Object.hasOwn(channels,slug)?channels[slug]:Object.hasOwn(defaults,slug)?defaults[slug]:null);}
-  catch{show(Object.hasOwn(defaults,slug)?defaults[slug]:null);}
  }
+ const fallback=Object.hasOwn(defaults,slug)?defaults[slug]:null;
+ let pending=false, loaded=false, revision;
+ async function refresh(){
+  if(pending||hasDraft)return;
+  pending=true;
+  try{
+   // Reopening an old share URL must not reuse an earlier settings response.
+   const nonce=globalThis.crypto?.randomUUID?.()??Date.now()+'-'+Math.random().toString(36).slice(2);
+   const data=await readChannels(nonce);
+   if(!hasDraft&&(!loaded||revision!==data.revision)){
+    revision=data.revision;
+    loaded=true;
+    show(Object.hasOwn(data.channels,slug)?data.channels[slug]:fallback);
+   }
+  }catch{
+   // During a transient outage keep the last successfully rendered setting.
+   if(!hasDraft&&!loaded)show(fallback);
+  }finally{pending=false;}
+ }
+ if(!preview){
+  window.addEventListener('pageshow',event=>{if(event.persisted)void refresh();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});
+ }
+ await refresh();
 }
 
 if(slug&&!new URLSearchParams(location.search).has('admin')){

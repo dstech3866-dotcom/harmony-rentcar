@@ -22,14 +22,23 @@ export function channel(value={}){
  for(const key of ['color','background','border'])clean[key]=/^#[\da-f]{6}$/i.test(value[key]||'')?value[key]:appearance[key];
  return clean;
 }
-export async function readChannels(){
- const response=await fetch(storageUrl,{cache:'no-store'});
- if(!response.ok){
-  const error=await response.json().catch(()=>null);
-  if(response.status===404||error?.code==='NoSuchKey'||error?.error==='not_found')return {revision:null,channels:{}};
-  throw Error('홍보 채널 설정을 읽지 못했습니다.');
- }
- const data=await response.json();
+export const emptyChannels=()=>({revision:null,channels:{}});
+export function validateChannels(data){
  if(!data||typeof data.revision!=='string'||!data.channels||typeof data.channels!=='object'||Array.isArray(data.channels))throw Error('홍보 채널 설정 형식이 올바르지 않습니다.');
  return data;
+}
+export async function readChannels(cacheNonce){
+ const url=new URL(storageUrl);
+ if(cacheNonce)url.searchParams.set('cacheNonce',cacheNonce);
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),8000);
+ try{
+  const response=await fetch(url,{cache:'no-store',signal:controller.signal});
+  if(!response.ok){
+   const error=await response.json().catch(()=>null);
+   if(response.status===404||error?.code==='NoSuchKey'||error?.error==='not_found')return emptyChannels();
+   throw Error('홍보 채널 설정을 읽지 못했습니다.');
+  }
+  return validateChannels(await response.json());
+ }finally{clearTimeout(timer);}
 }

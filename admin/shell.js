@@ -1,5 +1,5 @@
 import {createClient,imageBase} from './production-storage.js';
-import {pathFor,validSlug} from '/channels/model.js';
+import {pathFor,storageKey,validSlug} from '/channels/model.js';
 
 const auth=createClient().auth;
 const el=id=>document.getElementById(id);
@@ -27,7 +27,7 @@ const sections=[
 ];
 let section=0, tool=0, refreshTimer, layoutObserver, mutationObserver, imageRequest=0;
 const editor=el('editor'), customer=el('customer');
-let previewSlug=null, customerAddress=home;
+let previewSlug=null, channelDraft=null, customerAddress=home;
 const channelTool=()=>sections[section][2][tool]?.[1]==='/admin/channels.html';
 const button=(label,cb)=>Object.assign(document.createElement('button'),{type:'button',textContent:label,onclick:cb});
 function showCustomer(address){
@@ -41,17 +41,20 @@ function showCustomer(address){
 }
 window.addEventListener('message',event=>{
  if(event.origin!==location.origin||!channelTool())return;
- const {type,slug,value}=event.data||{};
+ const {type,slug,value,focus}=event.data||{};
  if(typeof slug!=='string'||!validSlug(slug))return;
  if(event.source===editor.contentWindow){
   if(type==='harmony-channel-select'||(type==='harmony-channel-saved'&&slug===previewSlug)){
+   if(slug!==previewSlug)channelDraft=null;
    previewSlug=slug;
    showCustomer(pathFor(slug));
   }else if(type==='harmony-channel-draft'&&slug===previewSlug){
-   customer.contentWindow?.postMessage({type,slug,value},location.origin);
+   channelDraft={type,slug,value,focus};
+   customer.contentWindow?.postMessage(channelDraft,location.origin);
   }
  }else if(event.source===customer.contentWindow&&type==='harmony-channel-ready'&&slug===previewSlug){
-  editor.contentWindow?.postMessage({type,slug},location.origin);
+  if(channelDraft)customer.contentWindow?.postMessage(channelDraft,location.origin);
+  else editor.contentWindow?.postMessage({type,slug},location.origin);
  }
 });
 function updatePreviewMode(){
@@ -77,8 +80,10 @@ function applyStockToEditor(){
  }
 }
 function chooseTool(index){
+ clearTimeout(refreshTimer);
  tool=index;
  previewSlug=channelTool()?'agency':null;
+ channelDraft=null;
  const [,defaultPage,tools]=sections[section];
  const [,address,customerAddress]=tools[index];
  const key=el('stock-product').value;
@@ -261,6 +266,7 @@ el('image-rebuild').onclick=async()=>{
 addEventListener('message',event=>{
  if(event.origin!==location.origin||event.source!==editor.contentWindow||event.data?.type!=='harmony-storage-write')return;
  const {customer:address,key,error,kind}=event.data;
+ if(key===storageKey)return;
  const status=el('save-status');
  status.hidden=false;status.dataset.outcome=error?'error':'success';
  status.textContent=error?(kind==='remove'?'삭제 실패 · ':'저장 실패 · ')+error:kind==='remove'?'삭제 완료 · 고객 미리보기 갱신':'저장 완료 · 고객 미리보기 갱신';
