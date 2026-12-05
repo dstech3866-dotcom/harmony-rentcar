@@ -14,7 +14,7 @@ const sections=[
   ['엑셀 · 차량 사진 및 안내',legacy('inventory')],
   ['V19.7 가격표','/v19-7/','/cars/']]],
  ['프로모션 및 배너 통합 관리',home,[
-  ['프로모션 · 12월 C안',legacy('campaign')],['통합 배너','/admin/banner.html'],
+  ['프로모션 · 12월 C안',legacy('campaign')],['통합 배너','/admin/banner.html'],['홍보 채널 관리','/admin/channels.html','/agency/'],
   ['대상 차량',legacy('targets')],
   ['6·12개월 고정 배너','/admin/used612-banner.html','/used612/']]],
  ['차량 계약 조건 통합 관리','/cars/',[

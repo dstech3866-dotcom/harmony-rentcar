@@ -1,0 +1,3 @@
+#harmony-channel-message{--channel-size:var(--channel-pc)}
+@media(max-width:1080px){#harmony-channel-message{margin-inline:16px!important}}
+@media(max-width:600px){#harmony-channel-message{--channel-size:var(--channel-mobile);margin-top:6px!important;padding:6px 10px!important}}

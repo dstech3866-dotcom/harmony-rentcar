@@ -12,3 +12,18 @@
 [[edge_functions]]
   function = "kakao-latest"
   path = "/kakao-vertical-daily/latest.jpg"
+
+[[redirects]]
+  from = "/agency/"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/daangn/"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/channel/*"
+  to = "/index.html"
+  status = 200
