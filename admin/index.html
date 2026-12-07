@@ -14,15 +14,17 @@
 <section class="panel editor"><h2 id="section-title"></h2><label id="stock-picker" hidden>상품 선택<select id="stock-product"></select></label>
 <label id="condition-picker" hidden>조건 관리 범위<select id="condition-editor"><option value="0">차량별 통합 조건 · 디자인</option><optgroup label="기존 고객 전용 페이지 설정"><option value="1">보증금 분납 페이지</option><option value="2">연령 안내 페이지</option></optgroup></select></label>
 <div class="actions" id="tools"></div><p class="status" id="save-status" role="status" hidden></p>
+<button id="jump-share-preview" class="mobile-preview-jump" type="button" hidden>공유 이미지 미리보기로 이동</button>
 <iframe id="editor" title="기존 관리자 편집 화면" hidden></iframe>
 <section id="images" hidden><h3>고객 공유 이미지</h3>
 <div class="actions"><a id="image-download" class="link-button" download>JPG 저장</a><button id="image-copy" type="button">공유 주소 복사</button><button id="image-rebuild" type="button">기존 이미지 갱신 요청</button></div>
 
 <p role="status" id="image-status"></p></section>
 </section>
-<aside class="panel preview-panel" id="customer-panel"><h3 id="preview-title">실시간 고객 화면</h3>
-<section id="image-view" hidden><label>이미지 종류<select id="image-kind"><option value="daily">가로형</option><option value="vertical">세로형</option><option value="og">링크 대표</option></select></label><p id="kst-date"></p><p id="image-detail"></p>
+<aside class="panel preview-panel" id="customer-panel"><h3 id="preview-title" tabindex="-1">실시간 고객 화면</h3>
+<section id="image-view" hidden><button id="jump-share-editor" class="mobile-preview-jump" type="button" hidden>카드 설정으로 돌아가기</button><label>이미지 종류<select id="image-kind"><option value="daily">가로형</option><option value="vertical">세로형</option><option value="og">링크 대표</option></select></label><p id="kst-date"></p><p id="image-detail"></p>
 <div class="actions"><button id="image-zoom" type="button">이미지 확대</button><a id="open-image" class="link-button" target="_blank" rel="noopener">이미지 새 탭으로 열기</a></div><img id="shared-image" alt="선택한 고객 공유 이미지">
+<div id="share-preview-copy" hidden><strong id="share-preview-title"></strong><p id="share-preview-description" hidden></p><a id="share-preview-button" target="_blank" rel="noopener" hidden></a></div>
 <dialog id="image-dialog"><form method="dialog"><button>닫기</button></form><img id="large-image" alt="확대한 공유 이미지"></dialog></section>
 <div id="customer-controls">
 <label>표시할 고객 페이지<select id="product"></select></label>

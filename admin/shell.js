@@ -28,6 +28,8 @@ const sections=[
 let section=0, tool=0, refreshTimer, layoutObserver, mutationObserver, imageRequest=0;
 const editor=el('editor'), customer=el('customer');
 let previewSlug=null, channelDraft=null, customerAddress=home;
+let cardPreviewURL;
+const shareCardTool=()=>sections[section][2][tool]?.[1]==='/admin/share-card/card.html';
 const channelTool=()=>sections[section][2][tool]?.[1]==='/admin/channels.html';
 const button=(label,cb)=>Object.assign(document.createElement('button'),{type:'button',textContent:label,onclick:cb});
 function showCustomer(address){
@@ -57,14 +59,87 @@ window.addEventListener('message',event=>{
   else editor.contentWindow?.postMessage({type,slug},location.origin);
  }
 });
-function updatePreviewMode(){
+function clearCardPreview(){
+ if(!cardPreviewURL)return;
+ el('shared-image').removeAttribute('src');
+ el('large-image').removeAttribute('src');
+ el('open-image').removeAttribute('href');
+ el('image-dialog').close();
+ URL.revokeObjectURL(cardPreviewURL);
+ cardPreviewURL=null;
+}
+window.addEventListener('message',event=>{
+ if(!shareCardTool()||event.origin!==location.origin||event.source!==editor.contentWindow)return;
+ const {type,blob,direction,dateLabel,error,width,title,description,button,buttonLink}=event.data||{};
+ if(type==='harmony-share-card-copy'){
+  el('share-preview-title').textContent=title;
+  const descriptionView=el('share-preview-description');
+  descriptionView.textContent=description;
+  descriptionView.hidden=!description;
+  const buttonView=el('share-preview-button');
+  buttonView.textContent=button;
+  buttonView.hidden=!button;
+  buttonView.href=buttonLink;
+  el('share-preview-copy').hidden=false;
+  return;
+ }
+ if(type==='harmony-share-card-size'&&Number.isFinite(width)&&width>0){
+  el('customer-panel').style.setProperty('--share-card-image-width',width+'px');
+  return;
+ }
+ if(type!=='harmony-share-card-preview'||!['horizontal','vertical'].includes(direction))return;
+ el('kst-date').textContent=dateLabel+' · 한국시간';
+ el('image-detail').textContent=(direction==='vertical'?'세로형 · 1200 × 1600':'가로형 · 1200 × 630')
+  +(error?' · 이미지를 만들 수 없습니다.':blob?'':' · 이미지 생성 중');
+ if(blob instanceof Blob&&blob.type==='image/jpeg'){
+  const previousURL=cardPreviewURL;
+  cardPreviewURL=URL.createObjectURL(blob);
+  el('shared-image').src=cardPreviewURL;
+  el('open-image').href=cardPreviewURL;
+  if(el('image-dialog').open)el('large-image').src=cardPreviewURL;
+  if(previousURL)URL.revokeObjectURL(previousURL);
+ }else clearCardPreview();
+});
+const previewPanel=el('customer-panel');
+function syncSharePanelScroll(){
+ const tall=shareCardTool()&&previewPanel.offsetHeight>window.innerHeight-24;
+ previewPanel.classList.toggle('share-card-preview-tall',tall);
+}
+new ResizeObserver(syncSharePanelScroll).observe(previewPanel);
+window.addEventListener('resize',syncSharePanelScroll);
+el('jump-share-preview').onclick=()=>{
+ previewPanel.scrollIntoView({block:'start'});
+ el('preview-title').focus({preventScroll:true});
+};
+el('jump-share-editor').onclick=()=>{
+ const jump=el('jump-share-preview');
+ jump.scrollIntoView({block:'start'});
+ jump.focus({preventScroll:true});
+};
+function updatePreviewMode(keepCardPreview){
  const images=section===3&&tool!==2;
- el('preview-title').textContent=images?'실제 공유 이미지 미리보기':'실시간 고객 화면';
+ el('preview-title').textContent=shareCardTool()?'카카오톡 공유 카드 미리보기':images?'실제 공유 이미지 미리보기':'실시간 고객 화면';
  el('image-view').hidden=!images;
  el('customer-controls').hidden=images;
  el('product').closest('label').hidden=channelTool();
  sizeCustomer();
- if(images)void showImage();
+ const cardPreview=shareCardTool();
+ previewPanel.classList.toggle('share-card-preview',cardPreview);
+ el('jump-share-preview').hidden=!cardPreview;
+ el('jump-share-editor').hidden=!cardPreview;
+ if(!cardPreview)previewPanel.style.removeProperty('--share-card-image-width');
+ syncSharePanelScroll();
+ el('image-kind').closest('label').hidden=cardPreview;
+ if(cardPreview&&keepCardPreview)return;
+ el('share-preview-copy').hidden=true;
+ clearCardPreview();
+ if(cardPreview){
+  imageRequest++;
+  el('shared-image').removeAttribute('src');
+  el('open-image').removeAttribute('href');
+  el('kst-date').textContent='';
+  el('image-detail').textContent='카드 설정을 불러오는 중입니다.';
+ }else if(images)void showImage();
  else imageRequest++;
 }
 function applyStockToEditor(){
@@ -88,18 +163,19 @@ function chooseTool(index){
  const [,address,customerAddress]=tools[index];
  const key=el('stock-product').value;
  const destination=section===0&&index===0&&key==='used612'?legacy('short'):address;
+ const sameEditor=editor.getAttribute('src')===destination;
  el('images').hidden=address!=='images';
  editor.hidden=address==='images';
  el('save-status').hidden=true;
  if(editor.hidden)editor.removeAttribute('src');
- else if(editor.getAttribute('src')!==destination){editor.style.height='200px';editor.src=destination;}
+ else if(!sameEditor){editor.style.height='200px';editor.src=destination;}
  else applyStockToEditor();
  el('stock-picker').hidden=section!==0||index!==0;
  if(section===3&&index===3)el('image-kind').value='daily';
  if(section===3&&index===0)el('image-kind').value='og';
  Array.from(el('tools').children).forEach((child,i)=>child.setAttribute('aria-current',String(i===tool)));
  if(section!==3||index===2)showCustomer(section===0&&index===0?paths.get(key):customerAddress||defaultPage);
- updatePreviewMode();
+ updatePreviewMode(sameEditor);
 }
 function chooseSection(index){
  section=index;
@@ -147,11 +223,12 @@ function workspace(active){
  el('logout').hidden=!active;
  el('customer-home').hidden=!active;
  if(active)chooseSection(Math.max(0,sections.findIndex((_,i)=>location.hash==='#menu-'+(i+1))));
- else{editor.removeAttribute('src');customer.removeAttribute('src');}
+ else{clearCardPreview();editor.removeAttribute('src');customer.removeAttribute('src');}
 }
 const koreanDate=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'full'});
 function updateDate(){el('kst-date').textContent=koreanDate.format(new Date())+' · 한국시간';}
 async function showImage(){
+ if(shareCardTool())return;
  updateDate();
  const request=++imageRequest, mode=el('image-kind').value;
  let path=mode==='vertical'?'/kakao-vertical-daily/latest.jpg':'/kakao-daily/latest.jpg';

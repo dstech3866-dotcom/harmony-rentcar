@@ -36,3 +36,19 @@ body > main {padding-top:12px}
  #customer-panel {position:static;max-height:none}
  #customer-viewport {height:65dvh}
 }
+
+/* Match the editor's rendered card width while retaining the JPEG's intrinsic proportions. */
+#customer-panel.share-card-preview{max-height:none;overflow:visible}
+.share-card-preview #shared-image{width:var(--share-card-image-width,420px);height:auto;max-height:none}
+.share-card-preview #large-image{display:block;max-width:100%;height:auto;object-fit:contain;margin:auto}
+
+#customer-panel.share-card-preview-tall{position:static}
+@media(max-width:760px){
+ #jump-share-preview,#customer-panel.share-card-preview{scroll-margin-top:12px}
+ #jump-share-editor{margin:0 0 12px}
+}
+
+.share-card-preview #shared-image{margin-bottom:0;border-radius:12px 12px 0 0}
+#share-preview-copy{width:var(--share-card-image-width,420px);max-width:100%;margin:0 auto 12px;padding:10px 12px;background:#f8fbfb;border:1px solid #d5e1e2;border-radius:0 0 12px 12px;overflow-wrap:anywhere}
+#share-preview-description{margin:4px 0}
+#share-preview-button{display:block;margin-top:8px;padding:9px;border-radius:7px;text-align:center;text-decoration:none;color:#14545b;background:#eef3f3}
