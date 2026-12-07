@@ -23,7 +23,7 @@ const sections=[
   ['기존 분납 관리자','/deposit-installment/?admin&integratedPanel=deposit','/deposit-installment/'],
   ['기존 연령 관리자','/age23/?admin&integratedPanel=age','/age23/']]],
  ['카카오톡 및 홍보 이미지 관리',home,[
-  ['대표 이미지 · 색상',legacy('kakao')],['공유 이미지','images'],['꼬미의 오늘의 퀴즈','/quiz/admin.html'],['재고현황 링크 · 꼬미 사진','/kakao-kkomi/admin.html']]]
+  ['대표 이미지 · 색상',legacy('kakao')],['공유 이미지','images'],['꼬미의 오늘의 퀴즈','/quiz/admin.html'],['재고현황 링크 · 꼬미 사진','/kakao-kkomi/admin.html'],['카카오톡 공유 카드','/admin/share-card/card.html']]]
 ];
 let section=0, tool=0, refreshTimer, layoutObserver, mutationObserver, imageRequest=0;
 const editor=el('editor'), customer=el('customer');
