@@ -7,11 +7,11 @@
 
 [[edge_functions]]
   function = "kakao-latest"
-  path = "/kakao-daily/latest.jpg"
+  path = "/kakao-daily/*"
 
 [[edge_functions]]
   function = "kakao-latest"
-  path = "/kakao-vertical-daily/latest.jpg"
+  path = "/kakao-vertical-daily/*"
 
 [[redirects]]
   from = "/agency/"
