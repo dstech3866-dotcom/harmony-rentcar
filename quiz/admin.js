@@ -8,7 +8,8 @@ import {themeFor,assetKey} from './themes.js';
 const assetStore=client.storage.from(artworkBucket);
 const basePack=new URL('./month-pack.json',import.meta.url);
 const labelDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'});
-let config, revision, replacementImage, imageJob, drawing=0, selectedCard, objectUrl;
+let config, revision, replacementImage, imageJob, drawing=0, todayRequest=0, selectedCard, objectUrl;
+const quizFields=['question','answer','explanation'];
 for(const [key,[label]] of Object.entries(linkTargets)){
   const field=document.createElement('label');
   field.append(label);
@@ -28,8 +29,27 @@ async function load(){
   for(const [id,value] of Object.entries(styleOf(config.style)))$(id).value=value;
   for(const [key,[,url]] of Object.entries(linkTargets))$('link-'+key).value=config.links?.[key]||url;
   await refreshHistory();
-  await renderToday();
+  await selectDate(labelDate.format(new Date()));
 }
+function entryForDate(date){
+  return config.entries.find(row=>row.date===date);
+}
+function selectDate(date){
+  todayRequest++;
+  const row=entryForDate(date);
+  $('date').value=date;
+  for(const id of quizFields)$(id).value=row?.[id]||'';
+  $('enabled').checked=row?.enabled!==false;
+  $('entry-status').textContent=row?(row.enabled===false?'퀴즈 등록 · 숨김':'퀴즈 등록 · 게시'):
+    (date?'퀴즈 미등록':'게시일을 선택하세요.');
+  $('entry-image').hidden=!row;
+  $('image-availability').hidden=!date||!!row;
+  $('entry-art').value='';
+  $('clear-art').checked=false;
+  $('clear-art-option').hidden=!assetKey(row?.art);
+  return renderCard(row,date);
+}
+$('date').onchange=()=>void selectDate($('date').value);
 async function refreshHistory(){
   const {data,error}=await client.from('harmony_quiz_views').select('day,total');
   const counts=new Map((data||[]).map(row=>[row.day,row.total]));
@@ -39,17 +59,15 @@ async function refreshHistory(){
     text.textContent=row.date+' · '+(row.enabled===false?'숨김':'게시')+' · '+(error?'—':counts.get(row.date)||0)+'회 · '+row.question;
     edit.type='button';edit.textContent='수정';
     edit.onclick=()=>{
-      for(const id of ['date','question','answer','explanation'])$(id).value=row[id]||'';
-      $('enabled').checked=row.enabled!==false;
-      $('entry-art').value='';$('clear-art').checked=false;
+      if($('date').disabled)return;
+      void selectDate(row.date);
       $('question').focus();
-      void renderCard(row);
     };
     li.append(edit,text);
     return li;
   }));
 }
-async function save(next){
+async function save(next,refreshDate=false){
   const {data,error}=await client.from('harmony_quiz').update({config:next,revision:revision+1}).eq('id',1).eq('revision',revision).select('revision').maybeSingle();
   if(error)throw Error(error.message);
   if(!data)throw Error('다른 세션의 저장이 감지됐습니다. 새로고침 후 다시 시도하세요.');
@@ -57,7 +75,7 @@ async function save(next){
   revision=data.revision;
   $('mascot-preview').src=safeImage(config.image);
   await refreshHistory();
-  await renderToday();
+  if(refreshDate)await selectDate($('date').value);
   note('저장 완료 · 고객 홈페이지에 반영됩니다.');
 }
 function submit(id,run){
@@ -65,11 +83,13 @@ function submit(id,run){
     event.preventDefault();
     const buttons=[...$('workspace').querySelectorAll('button.primary')];
     if(buttons.some(b=>b.disabled))return;
-    buttons.forEach(b=>b.disabled=true);
+    const controls=[...buttons,$('date'),$('today'),$('entry-art'),$('clear-art')];
+    todayRequest++;
+    controls.forEach(control=>control.disabled=true);
     note('저장 중…');
     try{await run();}
     catch(error){note('저장 실패 · '+error.message);}
-    finally{buttons.forEach(b=>b.disabled=false);}
+    finally{controls.forEach(control=>control.disabled=false);}
   };
 }
 $('image').onchange=()=>{
@@ -132,7 +152,7 @@ async function saveWithArt(entries,assignments){
       if(error)throw Error('홍보 이미지 저장 실패 · '+error.message);
       uploaded.push(key);entries.find(row=>row.date===date).art=key;
     }
-    await save({...config,entries});
+    await save({...config,entries},true);
   }catch(error){
     // A lost response can occur after a successful write. Keep any uploaded
     // assets until their reference status can be checked on a fresh read.
@@ -161,9 +181,13 @@ function batchAssignments(rows,files){
 }
 submit('bulk',async()=>{
   const file=$('batch').files[0];
+  const files=$('batch-art').files;
+  const textOnly=$('text-only').checked;
+  if(textOnly&&(!file||files.length||$('art-only').checked)){
+    throw Error('기존 날짜의 퀴즈를 업데이트할 때는 JSON만 선택하세요.');
+  }
   if($('art-only').checked){
     if(file)throw Error('이미지만 교체할 때는 JSON 없이 날짜형 이미지 파일을 선택하세요.');
-    const files=$('batch-art').files;
     if(!files.length||files.length>31)throw Error('교체할 이미지 1~31장을 선택하세요.');
     const entries=structuredClone(config.entries);
     await saveWithArt(entries,batchAssignments(entries,files));
@@ -177,32 +201,54 @@ submit('bulk',async()=>{
   if(explicit&&!pack.entries.every(row=>row.date))throw Error('날짜를 지정할 때는 모든 문항에 date가 필요합니다.');
   if(!pack.entries.length||pack.entries.length>31)throw Error('월간 자료는 1~31건만 등록할 수 있습니다.');
   const dates=explicit?pack.entries.map(row=>row.date):weekdays($('start').value,pack.entries.length);
-  const occupied=dates.find(date=>config.entries.some(row=>row.date===date));
-  if(occupied)throw Error(occupied+'에 이미 등록된 퀴즈가 있습니다.');
-  const rows=pack.entries.map((row,i)=>({...row,date:dates[i],theme:themeFor(row.theme,i),art:undefined}));
+  const occupied=dates.find(date=>entryForDate(date));
+  if(occupied&&!textOnly)throw Error(occupied+'에 이미 등록된 퀴즈가 있습니다.');
+  const rows=pack.entries.map((row,i)=>{
+    const date=dates[i], current=entryForDate(date);
+    if(current&&textOnly){
+      return {...current,question:row.question,answer:row.answer,explanation:row.explanation};
+    }
+    return {...row,date,theme:themeFor(row.theme,i),art:undefined};
+  });
   const entries=mergeEntries(config.entries,rows);
-  await saveWithArt(entries,batchAssignments(rows,$('batch-art').files));
+  // Preserve all existing non-text fields exactly when updating a date.
+  const savedEntries=textOnly?entries.map(row=>{
+    const current=entryForDate(row.date);
+    if(!current||!dates.includes(row.date))return row;
+    const {question,answer,explanation}=row;
+    return {...current,question,answer,explanation};
+  }):entries;
+  await saveWithArt(savedEntries,textOnly?[]:batchAssignments(rows,files));
   $('batch-art').value='';
+  $('text-only').checked=false;
 });
 submit('entry',async()=>{
-  const row=Object.fromEntries(['date','question','answer','explanation','enabled'].map(id=>[id,id==='enabled'?$(id).checked:$(id).value]));
-  const current=config.entries.find(x=>x.date===row.date);
-  const file=$('entry-art').files[0];
-  if(file&&$('clear-art').checked)throw Error('이미지 교체 또는 연결 해제 중 하나를 선택하세요.');
-  row.theme=current?.theme;row.story=current?.story;
-  row.art=$('clear-art').checked?undefined:current?.art;
-  const entries=mergeEntries(config.entries,[row]);
-  await saveWithArt(entries,file?[[row.date,file]]:[]);
-  $('entry-art').value='';$('clear-art').checked=false;
+  const date=$('date').value, current=entryForDate(date);
+  const text=Object.fromEntries(quizFields.map(id=>[id,$(id).value]));
+  const row={...current,...text,date,enabled:$('enabled').checked};
+  await saveWithArt(mergeEntries(config.entries,[row]),[]);
 });
-async function renderCard(entry){
+submit('entry-image',async()=>{
+  const date=$('date').value, current=entryForDate(date);
+  if(!current)throw Error('이 날짜의 퀴즈를 먼저 등록하세요.');
+  const file=$('entry-art').files[0];
+  const clear=$('clear-art').checked;
+  if(file&&clear)throw Error('이미지 교체 또는 연결 해제 중 하나를 선택하세요.');
+  if(!file&&!clear)throw Error('저장할 홍보 이미지 파일을 선택하세요.');
+  const row={...current};
+  if(clear)delete row.art;
+  const entries=config.entries.map(entry=>entry.date===date?row:entry);
+  await saveWithArt(entries,file?[[date,file]]:[]);
+});
+async function renderCard(entry,date){
   const run=++drawing, preview=$('card');
   $('download').disabled=true;
   preview.hidden=true;preview.removeAttribute('src');
   if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}
   selectedCard=entry||null;
+  $('copy').disabled=!selectedCard;
   const key=assetKey(entry?.art);
-  $('card-date').textContent=entry?entry.date+' 게시분 · '+(key?'등록된 홍보 이미지 원본':'등록된 홍보 이미지가 없습니다.'):'현재 발송할 퀴즈가 없습니다.';
+  $('card-date').textContent=date?date+' · '+(key?'홍보 이미지 등록':'홍보 이미지 미등록'):'게시일을 선택하세요.';
   if(!key)return;
   const {data,error}=await assetStore.download(key);
   if(run!==drawing)return;
@@ -213,15 +259,17 @@ async function renderCard(entry){
   $('download').disabled=false;
 }
 async function renderToday(){
-  if(!config.visible)return renderCard(activeEntry(config.entries));
+  const request=++todayRequest;
+  const today=labelDate.format(new Date());
+  if(!config.visible)return selectDate(activeEntry(config.entries)?.date||today);
   // Use the same publication clock and selection as the customer homepage.
   const {data,error}=await client.rpc('harmony_quiz_current',{p_reveal:false,p_day:null});
+  if(request!==todayRequest)return;
   if(error){
-    await renderCard(null);
-    $('card-date').textContent='고객 게시 퀴즈를 확인할 수 없습니다.';
+    note('고객 게시 퀴즈를 확인할 수 없습니다.');
     return;
   }
-  return renderCard(data?config.entries.find(entry=>entry.date===data.date):null);
+  return selectDate(data?.date||today);
 }
 $('today').onclick=()=>void renderToday().catch(error=>note(error.message));
 $('download').onclick=()=>{
