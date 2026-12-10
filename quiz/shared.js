@@ -1,10 +1,10 @@
 import {assetKey,themeFor} from './themes.js';
 export const mascot = '/quiz/kkomi.webp';
 export const linkTargets = {
-  recommended: ['오늘의 추천 차량', '/newcars/'],
-  promotion: ['프로모션', '/#campaignDisplay'],
+  promotion: ['특별 프로모션', '/#campaignDisplay'],
   prices: ['통합 가격표', '/lowest/'],
-  inventory: ['재고 확인', '/cars/']
+  recommended: ['신차 재고 확인', '/newcars/'],
+  inventory: ['중고차 재고 확인', '/cars/']
 };
 export const initial = {
   visible: false, image: mascot, message: '', entries: [],
@@ -30,7 +30,7 @@ export function weekdays(date, count) {
   return days;
 }
 export function activeEntry(entries, now = Date.now()) {
-  const cutoff = Math.floor((Number(now)+2*3600000)/dayMs);
+  const cutoff = Math.floor((Number(now)+9*3600000)/dayMs);
   return entries.filter(x => {
     const n = dateNumber(x.date);
     return x.enabled !== false && ![0,6].includes(new Date(n*dayMs).getUTCDay()) && n <= cutoff && n >= cutoff-4;

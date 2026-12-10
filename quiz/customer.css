@@ -72,6 +72,13 @@
 #daily-quiz [data-quiz=answer] { display: block; font-size: 17px; }
 #daily-quiz [data-quiz=explanation], #daily-quiz [data-quiz=message] { white-space: pre-line; }
 #daily-quiz [data-quiz=links] { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+#daily-quiz [data-quiz=links] a.quiz-promotion-link {
+  color: #302007;
+  background: #f5cb63;
+  border-color: #ad7615;
+  font-weight: 800;
+}
+#daily-quiz [data-quiz=links] a.quiz-promotion-link:hover { background: #ffdb84; }
 #daily-quiz [data-quiz=answer-figure] { margin: 8px 0; }
 #daily-quiz [data-quiz=answer-zoom] { display: block; max-width: min(100%, 580px); padding: 0; margin-bottom: 7px; overflow: hidden; }
 #daily-quiz [data-quiz=answer-image] { display: block; width: auto; max-width: 100%; max-height: 480px; object-fit: contain; }

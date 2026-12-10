@@ -127,6 +127,7 @@ $('reveal').addEventListener('click',async()=>{
       const link=document.createElement('a');
       link.textContent=label;
       link.href=safeLink(quiz.links?.[key],fallback);
+      if(key==='promotion')link.className='quiz-promotion-link';
       return link;
     }));
     $('result').hidden=false;
@@ -137,5 +138,10 @@ $('reveal').addEventListener('click',async()=>{
   finally{btn.disabled=false;}
 });
 await refresh();
-setInterval(()=>{if(!document.hidden)void refresh();},60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});
+function refreshIfVisible(){if(!document.hidden)void refresh();}
+// Align refreshes to the minute so a visible tab can switch at Korean midnight.
+setTimeout(()=>{
+  refreshIfVisible();
+  setInterval(refreshIfVisible,60000);
+},60000-Date.now()%60000);
+document.addEventListener('visibilitychange',refreshIfVisible);
