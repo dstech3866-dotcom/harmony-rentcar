@@ -61,6 +61,8 @@ export function mergeEntries(existing, incoming) {
     if(story)next.story=story;
     const art=assetKey(row.art);
     if(art)next.art=art;
+    const answerArt=assetKey(row.answerArt);
+    if(answerArt)next.answerArt=answerArt;
     for (const [key,max] of [['question',110],['answer',100],['explanation',450]]) {
       const value=String(row[key]||'').trim();
       if(!value||value.length>max) throw Error(row.date+'의 '+{question:'문제',answer:'정답',explanation:'해설'}[key]+'을 확인하세요.');
@@ -85,5 +87,6 @@ export function safeImage(value){
 }
 
 export const artworkBucket='harmony-quiz-art';
+export const answerArtworkBucket='harmony-quiz-answer-art';
 export const artworkTypes={webp:'image/webp',png:'image/png',jpg:'image/jpeg'};
 export const artworkType=key=>artworkTypes[assetKey(key).split('.').at(-1)];

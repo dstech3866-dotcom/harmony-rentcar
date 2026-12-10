@@ -23,8 +23,10 @@
 <label>첫 게시일 <input id="start" type="date"></label>
 <label>월간 퀴즈 자료 불러오기 (JSON) <input id="batch" type="file" accept=".json,application/json"></label>
 <label>완성형 홍보 이미지 일괄 등록 <input id="batch-art" type="file" multiple accept="image/png,image/jpeg,image/webp"></label>
+<label>정답·해설 이미지 일괄 등록 <input id="batch-answer-art" type="file" multiple accept="image/png,image/jpeg,image/webp"></label>
 <p class="hint">JSON의 각 문항에 <code>imageFile</code>을 지정하거나, 이미지 파일명을 <code>YYYY-MM-DD.png</code>처럼 저장하세요. 완성본을 그대로 저장합니다. 카드의 날짜와 문제가 연결할 퀴즈와 같은지 확인하세요.</p>
-<label class="check"><input id="art-only" type="checkbox"> 등록된 날짜의 이미지만 일괄 교체</label>
+<p class="hint">정답 이미지는 각 문항의 <code>answerImageFile</code> 또는 <code>YYYY-MM-DD.png</code> 같은 날짜형 파일명으로 연결합니다. 퀴즈 JSON과 함께 첨부하면 모든 문항에 정답 이미지가 있어야 저장됩니다.</p>
+<label class="check"><input id="art-only" type="checkbox"> 등록된 날짜의 이미지만 일괄 등록·교체</label>
 <label class="check"><input id="text-only" type="checkbox"> 기존 날짜의 문제·정답·해설 업데이트 허용</label>
 <p>기본 자료는 첫 게시일부터 순서대로 적용됩니다. 외부 JSON의 각 문항에 date를 지정해도 됩니다. 기본값은 기존 날짜가 포함되면 저장을 중단합니다. 위 옵션을 선택해 JSON만 첨부하면 기존 문항을 업데이트하면서 이미지와 게시 상태를 유지합니다.</p>
 <button class="primary">월간 자료 일괄 저장</button>
@@ -47,6 +49,16 @@
 <button class="primary">이미지만 저장</button>
 </form>
 <p id="image-availability" class="hint" hidden>퀴즈를 등록하면 이 날짜에 이미지를 첨부할 수 있습니다.</p>
+<form id="entry-answer-image" class="editor" hidden>
+<h4>정답·해설 이미지</h4>
+<p id="answer-art-status" role="status"></p>
+<label>이 날짜의 정답·해설 이미지 등록·교체 <input id="entry-answer-art" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<img id="answer-art-preview" alt="선택한 날짜에 등록된 정답 및 해설 이미지" hidden>
+<div class="actions">
+<button class="primary">정답 이미지만 저장</button>
+<button id="answer-art-view" type="button" hidden>저장된 정답 이미지 보기</button>
+</div>
+</form>
 <h3>카카오톡 발송 이미지</h3>
 <p id="card-date" role="status"></p>
 <img id="card" alt="날짜별 카카오톡 이미지 원본" hidden>

@@ -158,9 +158,13 @@ body:not(.h-admin-mode) .promo-admin {display:none!important}
 </style><link rel="stylesheet" href="/quiz/customer.css">
 <section id="daily-quiz" aria-labelledby="daily-quiz-title" hidden>
   <div class="quiz-line">
-    <img data-quiz="image" alt="꼬미" width="58" height="58">
-    <div><h2 id="daily-quiz-title">꼬미의 오늘의 퀴즈 <time data-quiz="date"></time></h2><p data-quiz="question"></p></div>
-    <button data-quiz="reveal" type="button" aria-controls="daily-quiz-answer">정답 확인</button>
+    <img class="quiz-driver" src="/quiz/kkomi-driving.webp" alt="자동차 운전석의 꼬미" width="306" height="212" decoding="async">
+    <div class="quiz-copy">
+      <h2 id="daily-quiz-title">꼬미의 오늘의 퀴즈 <time data-quiz="date"></time></h2>
+      <p data-quiz="question"></p>
+      <ol data-quiz="options" aria-label="선택지" hidden></ol>
+    </div>
+    <button data-quiz="reveal" type="button" aria-controls="daily-quiz-answer" aria-expanded="false">정답 및 해설 확인 <span aria-hidden="true">→</span></button>
   </div>
   <p data-quiz="status" role="status"></p>
   <details data-quiz="art-detail" hidden><summary>홍보 이미지 보기</summary>
@@ -168,9 +172,21 @@ body:not(.h-admin-mode) .promo-admin {display:none!important}
     <p data-quiz="art-status" role="status"></p>
   </details>
   <div data-quiz="result" id="daily-quiz-answer" aria-live="polite" hidden>
-    <strong data-quiz="answer"></strong><p data-quiz="explanation"></p><p data-quiz="message"></p>
+    <strong data-quiz="answer"></strong><p data-quiz="explanation"></p>
+    <p data-quiz="answer-status" role="status"></p>
+    <figure data-quiz="answer-figure" hidden>
+      <button data-quiz="answer-zoom" type="button" aria-label="정답 및 해설 이미지 확대">
+        <img data-quiz="answer-image" alt="등록된 정답 및 해설 이미지">
+      </button>
+      <figcaption><a data-quiz="answer-download">정답 이미지 다운로드</a></figcaption>
+    </figure>
+    <p data-quiz="message"></p>
     <div data-quiz="links"></div>
   </div>
+  <dialog data-quiz="answer-dialog" aria-label="정답 및 해설 이미지 확대">
+    <form method="dialog"><button type="submit" autofocus>닫기</button></form>
+    <img data-quiz="answer-large" alt="확대한 정답 및 해설 이미지">
+  </dialog>
 </section>
 <script type="module" src="/quiz/customer.js"></script>
 <section id="hHomePromoBanners" aria-label="신차렌트 특별 프로모션 배너"><a class="h-home-banner" data-default-promo-guide href="newcars/"><span class="h-home-new">EVENT</span><span class="h-home-title">신차렌트 특별 프로모션 확인하기</span><span class="h-home-subtitle">현재 진행 중인 프로모션을 확인하세요.</span></a></section>

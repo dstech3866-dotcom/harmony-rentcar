@@ -1,14 +1,16 @@
 import {createClient} from '/admin/production-storage.js';
-import {initial,mascot,linkTargets,mergeEntries,weekdays,activeEntry,styleOf,safeLink,safeImage,artworkBucket,artworkTypes,artworkType} from './shared.js';
+import {initial,mascot,linkTargets,mergeEntries,weekdays,activeEntry,styleOf,safeLink,safeImage,artworkBucket,answerArtworkBucket,artworkTypes,artworkType} from './shared.js';
 
 const client=createClient();
 const $=id=>document.getElementById(id);
 const note=message=>{$('status').textContent=message;};
 import {themeFor,assetKey} from './themes.js';
 const assetStore=client.storage.from(artworkBucket);
+const answerAssetStore=client.storage.from(answerArtworkBucket);
 const basePack=new URL('./month-pack.json',import.meta.url);
 const labelDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'});
 let config, revision, replacementImage, imageJob, drawing=0, todayRequest=0, selectedCard, objectUrl;
+let answerPreviewUrl, answerPreviewRequest=0;
 const quizFields=['question','answer','explanation'];
 for(const [key,[label]] of Object.entries(linkTargets)){
   const field=document.createElement('label');
@@ -43,13 +45,38 @@ function selectDate(date){
   $('entry-status').textContent=row?(row.enabled===false?'퀴즈 등록 · 숨김':'퀴즈 등록 · 게시'):
     (date?'퀴즈 미등록':'게시일을 선택하세요.');
   $('entry-image').hidden=!row;
+  $('entry-answer-image').hidden=!row;
   $('image-availability').hidden=!date||!!row;
   $('entry-art').value='';
   $('clear-art').checked=false;
   $('clear-art-option').hidden=!assetKey(row?.art);
+  $('entry-answer-art').value='';
+  const answerKey=assetKey(row?.answerArt);
+  answerPreviewRequest++;
+  if(answerPreviewUrl){URL.revokeObjectURL(answerPreviewUrl);answerPreviewUrl=null;}
+  $('answer-art-preview').hidden=true;
+  $('answer-art-preview').removeAttribute('src');
+  $('answer-art-status').textContent=answerKey?'정답 이미지 등록':'정답 이미지 미등록';
+  $('answer-art-view').hidden=!answerKey;
   return renderCard(row,date);
 }
 $('date').onchange=()=>void selectDate($('date').value);
+$('answer-art-view').onclick=async()=>{
+  const key=assetKey(entryForDate($('date').value)?.answerArt);
+  if(!key||answerPreviewUrl)return;
+  const request=++answerPreviewRequest;
+  try{
+    const {data,error}=await answerAssetStore.download(key);
+    if(request!==answerPreviewRequest)return;
+    if(error||!data)throw Error('이미지 조회 실패');
+    answerPreviewUrl=URL.createObjectURL(new Blob([data],{type:artworkType(key)}));
+    $('answer-art-preview').src=answerPreviewUrl;
+    $('answer-art-preview').hidden=false;
+    $('answer-art-status').textContent='정답 이미지 등록';
+  }catch{
+    if(request===answerPreviewRequest)$('answer-art-status').textContent='등록된 이미지를 불러오지 못했습니다. 다시 눌러 주세요.';
+  }
+};
 async function refreshHistory(){
   const {data,error}=await client.from('harmony_quiz_views').select('day,total');
   const counts=new Map((data||[]).map(row=>[row.day,row.total]));
@@ -83,7 +110,7 @@ function submit(id,run){
     event.preventDefault();
     const buttons=[...$('workspace').querySelectorAll('button.primary')];
     if(buttons.some(b=>b.disabled))return;
-    const controls=[...buttons,$('date'),$('today'),$('entry-art'),$('clear-art')];
+    const controls=[...buttons,$('date'),$('today'),$('entry-art'),$('clear-art'),$('entry-answer-art'),$('batch-answer-art')];
     todayRequest++;
     controls.forEach(control=>control.disabled=true);
     note('저장 중…');
@@ -140,17 +167,18 @@ async function prepareArt(file){
   bitmap.close();
   return {file,extension};
 }
-async function saveWithArt(entries,assignments){
+async function saveWithArt(entries,assignments,answers=[]){
   // Validate and decode the entire batch before any upload.
   const files=[];
-  for(const [date,file] of assignments)files.push([date,await prepareArt(file)]);
+  for(const [date,file] of assignments)files.push({date,field:'art',store:assetStore,...await prepareArt(file)});
+  for(const [date,file] of answers)files.push({date,field:'answerArt',store:answerAssetStore,...await prepareArt(file)});
   const uploaded=[];
   try{
-    for(const [date,{file,extension}] of files){
+    for(const {date,field,store,file,extension} of files){
       const key=crypto.randomUUID()+'.'+extension;
-      const {error}=await assetStore.upload(key,file,{contentType:file.type,upsert:false});
-      if(error)throw Error('홍보 이미지 저장 실패 · '+error.message);
-      uploaded.push(key);entries.find(row=>row.date===date).art=key;
+      const {error}=await store.upload(key,file,{contentType:file.type,upsert:false});
+      if(error)throw Error(date+' 이미지 저장 실패 · '+error.message);
+      uploaded.push(key);entries.find(row=>row.date===date)[field]=key;
     }
     await save({...config,entries},true);
   }catch(error){
@@ -159,7 +187,7 @@ async function saveWithArt(entries,assignments){
     throw Error(error.message+(uploaded.length?' · 저장 상태를 확인하려면 새로고침하세요.':''));
   }
 }
-function batchAssignments(rows,files){
+function batchAssignments(rows,files,fileField='imageFile'){
   const byName=new Map();
   for(const file of files){
     if(byName.has(file.name))throw Error('같은 이름의 이미지 파일이 두 개 있습니다.');
@@ -168,8 +196,8 @@ function batchAssignments(rows,files){
   const selected=new Map();
   for(const row of rows){
     const exact=[...byName.keys()].filter(name=>name.replace(/\.[^.]+$/,'')===row.date);
-    if(!row.imageFile&&exact.length>1)throw Error(row.date+'에 해당하는 이미지가 두 개 이상입니다.');
-    const name=row.imageFile||exact[0];
+    if(!row[fileField]&&exact.length>1)throw Error(row.date+'에 해당하는 이미지가 두 개 이상입니다.');
+    const name=row[fileField]||exact[0];
     if(!name)continue;
     const file=byName.get(name);
     if(!file)throw Error(row.date+'에서 지정한 이미지 파일을 찾을 수 없습니다 · '+name);
@@ -182,16 +210,18 @@ function batchAssignments(rows,files){
 submit('bulk',async()=>{
   const file=$('batch').files[0];
   const files=$('batch-art').files;
+  const answerFiles=$('batch-answer-art').files;
   const textOnly=$('text-only').checked;
-  if(textOnly&&(!file||files.length||$('art-only').checked)){
+  if(textOnly&&(!file||files.length||answerFiles.length||$('art-only').checked)){
     throw Error('기존 날짜의 퀴즈를 업데이트할 때는 JSON만 선택하세요.');
   }
   if($('art-only').checked){
     if(file)throw Error('이미지만 교체할 때는 JSON 없이 날짜형 이미지 파일을 선택하세요.');
-    if(!files.length||files.length>31)throw Error('교체할 이미지 1~31장을 선택하세요.');
+    if((!files.length&&!answerFiles.length)||files.length>31||answerFiles.length>31)throw Error('이미지 종류별로 최대 31장을 선택하세요.');
     const entries=structuredClone(config.entries);
-    await saveWithArt(entries,batchAssignments(entries,files));
-    $('batch-art').value='';
+    const dates=entries.map(({date})=>({date}));
+    await saveWithArt(entries,batchAssignments(dates,files),batchAssignments(dates,answerFiles,'answerImageFile'));
+    $('batch-art').value='';$('batch-answer-art').value='';
     return;
   }
   if(file?.size>200000)throw Error('월간 JSON 파일은 200KB 이하여야 합니다.');
@@ -208,7 +238,7 @@ submit('bulk',async()=>{
     if(current&&textOnly){
       return {...current,question:row.question,answer:row.answer,explanation:row.explanation};
     }
-    return {...row,date,theme:themeFor(row.theme,i),art:undefined};
+    return {...row,date,theme:themeFor(row.theme,i),art:undefined,answerArt:undefined};
   });
   const entries=mergeEntries(config.entries,rows);
   // Preserve all existing non-text fields exactly when updating a date.
@@ -218,8 +248,10 @@ submit('bulk',async()=>{
     const {question,answer,explanation}=row;
     return {...current,question,answer,explanation};
   }):entries;
-  await saveWithArt(savedEntries,textOnly?[]:batchAssignments(rows,files));
-  $('batch-art').value='';
+  const answers=textOnly?new Map():batchAssignments(rows,answerFiles,'answerImageFile');
+  if(answerFiles.length&&answers.size!==rows.length)throw Error('모든 퀴즈 날짜에 정답 이미지를 한 장씩 연결하세요.');
+  await saveWithArt(savedEntries,textOnly?[]:batchAssignments(rows,files),answers);
+  $('batch-art').value='';$('batch-answer-art').value='';
   $('text-only').checked=false;
 });
 submit('entry',async()=>{
@@ -239,6 +271,13 @@ submit('entry-image',async()=>{
   if(clear)delete row.art;
   const entries=config.entries.map(entry=>entry.date===date?row:entry);
   await saveWithArt(entries,file?[[date,file]]:[]);
+});
+submit('entry-answer-image',async()=>{
+  const date=$('date').value;
+  if(!entryForDate(date))throw Error('이 날짜의 퀴즈를 먼저 등록하세요.');
+  const file=$('entry-answer-art').files[0];
+  if(!file)throw Error('저장할 정답·해설 이미지 파일을 선택하세요.');
+  await saveWithArt(config.entries.map(row=>row.date===date?{...row}:row),[],[[date,file]]);
 });
 async function renderCard(entry,date){
   const run=++drawing, preview=$('card');

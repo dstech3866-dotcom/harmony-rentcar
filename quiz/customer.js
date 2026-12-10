@@ -1,5 +1,5 @@
 import {createClient} from '/admin/production-storage.js';
-import {mascot,styleOf,safeLink,safeImage,linkTargets,artworkBucket,artworkType} from './shared.js';
+import {styleOf,safeLink,linkTargets,artworkBucket,answerArtworkBucket,artworkType} from './shared.js';
 
 const root=document.getElementById('daily-quiz');
 const client=createClient();
@@ -8,30 +8,49 @@ const query=new URLSearchParams(location.search).get('quiz');
 const timestamp=query&&/^\d{4}-\d{2}-\d{2}$/.test(query)?Date.parse(query+'T00:00:00Z'):NaN;
 const requested=Number.isFinite(timestamp)&&new Date(timestamp).toISOString().slice(0,10)===query?query:null;
 let date, revision, refreshId=0, interaction=0, artKey, artUrl, artRequest=0;
+let answerUrl;
 async function read(args) {
-  const {data,error}=await client.rpc('harmony_quiz_current',args);
+  const rpc=args.p_reveal?'harmony_quiz_reveal_with_image':'harmony_quiz_current';
+  const {data,error}=await client.rpc(rpc,args.p_reveal?{p_day:args.p_day}:args);
   if(error)throw Error(error.message);
   return data;
 }
 const reset=()=>{
+  $('answer-dialog').close();
+  $('answer-figure').hidden=true;
+  $('answer-image').removeAttribute('src');
+  $('answer-large').removeAttribute('src');
+  $('answer-download').removeAttribute('href');
+  $('answer-status').textContent='';
+  $('explanation').hidden=false;
+  if(answerUrl){URL.revokeObjectURL(answerUrl);answerUrl=null;}
   $('result').hidden=true;
   $('reveal').hidden=false;
+  $('reveal').setAttribute('aria-expanded','false');
   $('status').textContent='';
 };
+function renderQuestion(question){
+  const [prompt,...options]=question.split(/\s+(?=[①②③④⑤]\s*)/);
+  $('question').textContent=prompt;
+  $('options').hidden=!options.length;
+  $('options').replaceChildren(...options.map(option=>{
+    const li=document.createElement('li');
+    li.textContent=option;
+    return li;
+  }));
+}
 async function refresh(){
   const id=++refreshId;
   try{
     const quiz=await read({p_reveal:false,p_day:requested});
     if(id!==refreshId)return;
-    if(!quiz){date=null;interaction++;setArtwork(null);root.hidden=true;return;}
+    if(!quiz){date=null;interaction++;reset();setArtwork(null);root.hidden=true;return;}
     if(date!==quiz.date||revision!==quiz.revision){interaction++;reset();}
     date=quiz.date;
     revision=quiz.revision;
     setArtwork(quiz.art||null);
     $('date').textContent=date;
-    $('question').textContent=quiz.question;
-    const image=safeImage(quiz.image);
-    if($('image').getAttribute('src')!==image)$('image').src=image;
+    renderQuestion(quiz.question);
     const style=styleOf(quiz.style);
     root.style.setProperty('--quiz-color',style.color);
     root.style.setProperty('--quiz-background',style.background);
@@ -64,7 +83,35 @@ $('art-detail').addEventListener('toggle',async()=>{
     $('art-status').textContent='';
   }catch{if(token===artRequest)$('art-status').textContent='이미지를 불러오지 못했습니다. 다시 열어 주세요.';}
 });
-$('image').addEventListener('error',()=>{if($('image').getAttribute('src')!==mascot)$('image').src=mascot;});
+async function showAnswerImage(key,shownDate,id){
+  const type=artworkType(key);
+  if(!type)return;
+  const image=$('answer-image');
+  $('answer-status').textContent='정답 이미지를 불러오는 중입니다.';
+  try{
+    const {data,error}=await client.storage.from(answerArtworkBucket).download(key);
+    if(id!==interaction)return;
+    if(error||!data)throw Error('정답 이미지 조회 실패');
+    answerUrl=URL.createObjectURL(new Blob([data],{type}));
+    image.src=answerUrl;
+    await image.decode();
+    if(id!==interaction)return;
+    $('answer-large').src=answerUrl;
+    $('answer-download').href=answerUrl;
+    $('answer-download').download='kkomi-answer-'+shownDate+'.'+key.split('.').at(-1);
+    $('answer-figure').hidden=false;
+    $('answer-status').textContent='';
+  }catch{
+    if(id!==interaction)return;
+    if(answerUrl){URL.revokeObjectURL(answerUrl);answerUrl=null;}
+    image.removeAttribute('src');
+    $('explanation').hidden=false;
+    $('answer-status').textContent='정답 이미지를 불러오지 못했습니다. 아래 텍스트 해설을 확인해 주세요.';
+  }
+}
+$('answer-zoom').addEventListener('click',()=>{
+  if(answerUrl)$('answer-dialog').showModal();
+});
 $('reveal').addEventListener('click',async()=>{
   const btn=$('reveal'), shownDate=date, id=++interaction;
   btn.disabled=true;
@@ -74,6 +121,7 @@ $('reveal').addEventListener('click',async()=>{
     if(!quiz){await refresh();return;}
     $('answer').textContent=quiz.answer;
     $('explanation').textContent=quiz.explanation;
+    $('explanation').hidden=!!artworkType(quiz.answerArt);
     $('message').textContent=quiz.message||'';
     $('links').replaceChildren(...Object.entries(linkTargets).map(([key,[label,fallback]])=>{
       const link=document.createElement('a');
@@ -82,7 +130,9 @@ $('reveal').addEventListener('click',async()=>{
       return link;
     }));
     $('result').hidden=false;
+    btn.setAttribute('aria-expanded','true');
     btn.hidden=true;
+    void showAnswerImage(quiz.answerArt,shownDate,id);
   }catch{$('status').textContent='정답을 불러오지 못했습니다. 다시 시도해 주세요.';}
   finally{btn.disabled=false;}
 });

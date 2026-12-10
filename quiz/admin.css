@@ -12,3 +12,7 @@ h2{font-size:21px;margin-bottom:8px}
 #mascot-preview{object-fit:cover;vertical-align:middle;border-radius:8px;margin-right:4px}
 
 #workspace details img{max-width:100%;height:auto}
+
+#entry-answer-image { border-top: 1px solid #d3e4e1; margin-top: 12px; padding-top: 12px; }
+#entry-answer-image h4, #answer-art-status { margin: 0; }
+#answer-art-preview { display: block; width: auto; max-width: min(100%, 500px); max-height: 520px; object-fit: contain; }
