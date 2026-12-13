@@ -65,7 +65,7 @@ def top_frame(original, settings, weekday, root):
     start, end = (px+width+5,1182) if left else (18,px-5)
     art = ImageOps.contain(art, (end-start,534), Image.Resampling.LANCZOS)
     canvas.paste(art, (start if left else end-art.width, (534-art.height)//2))
-    slots = settings.get('photos') or {}
+    slots = {} if settings.get('singlePhoto') else settings.get('photos') or {}
     slot = min(4, weekday) if settings.get('photoMode') == 'auto' else settings.get('photoSlot', 0)
     photo = _portrait(slots.get(str(slot)) or settings.get('photo'), root)
     scaled = ImageOps.contain(photo, (width,522-y), Image.Resampling.LANCZOS)

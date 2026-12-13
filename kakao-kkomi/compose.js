@@ -17,7 +17,7 @@
  }
  const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
  function contain(w,h,maxW,maxH){const scale=Math.min(maxW/w,maxH/h);return [Math.round(w*scale),Math.round(h*scale)];}
-export async function composeBanner(canvas,sourceUrl,kkomi={},dateTime=new Date(), question=''){
+export async function composeBanner(canvas,sourceUrl,kkomi={},dateTime=new Date()){
   const source=await load(sourceUrl);
   const parts=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'numeric',day:'numeric',weekday:'long'}).formatToParts(dateTime);
   const get=type=>parts.find(part=>part.type===type).value;
@@ -56,35 +56,10 @@ export async function composeBanner(canvas,sourceUrl,kkomi={},dateTime=new Date(
    const start=left?x+width+5:18,end=left?1182:x-5;
    const [aw,ah]=contain(cropped.width,534,end-start,534);
    ctx.drawImage(cropped,left?start:end-aw,(534-ah)/2,aw,ah);
-   const photo=await load((kkomi.photos||{})[kkomi.photoMode==='auto'?Math.min(4,'월화수목금토일'.indexOf(weekday[0])):kkomi.photoSlot]||kkomi.photo||'/kakao-kkomi/portrait.webp');
+   const photo=await load(kkomi.photo||'/kakao-kkomi/portrait.webp');
    const [w,h]=contain(photo.naturalWidth,photo.naturalHeight,width,522-y),px=x+(width-w)/2;
    ctx.save();ctx.beginPath();ctx.roundRect(px,y,w,h,20);ctx.clip();ctx.drawImage(photo,px,y,w,h);ctx.restore();
   }else ctx.drawImage(cropped,(1200-1017)/2,0);
-  if(question){
-   const stock=document.createElement('canvas');stock.width=1200;stock.height=534;
-   stock.getContext('2d').drawImage(canvas,0,0,1200,534,0,0,1200,534);
-   ctx.fillStyle='white';ctx.fillRect(0,0,1200,534);
-   ctx.drawImage(stock,0,0,1200,534,170,0,860,383);
-   ctx.fillStyle='#edf7f4';ctx.beginPath();ctx.roundRect(48,380,1104,152,18);ctx.fill();
-   ctx.fillStyle='#11534a';ctx.textBaseline='middle';
-   const font='"Malgun Gothic","Noto Sans CJK KR",sans-serif';
-   ctx.font='bold 25px '+font;ctx.fillText('꼬미의 오늘의 퀴즈',76,407);
-   ctx.font='bold 23px '+font;ctx.fillText('링크를 눌러 정답과 차량 재고 확인 →',715,407,400);
-   ctx.fillStyle='#17233b';
-   const normalized=question.replace(/\s+/gu,' ').trim();
-   let lines=[];
-   for(let size=36;size>=18;size-=2){
-    ctx.font='bold '+size+'px '+font;
-    lines=[''];
-    for(const character of normalized){
-     if(ctx.measureText(lines.at(-1)+character).width>1046)lines.push('');
-     lines[lines.length-1]+=character;
-    }
-    if(lines.length<=3)break;
-   }
-   if(lines.length>3)throw Error('질문이 발송 이미지에 넣기에는 너무 깁니다.');
-   lines.forEach((line,i)=>ctx.fillText(line.trim(),76,448+i*30));
-  }
   ctx.fillStyle='#0a1a38';ctx.beginPath();ctx.roundRect(218,542,764,78,35);ctx.fill();
   ctx.font='bold 46px "Malgun Gothic","Noto Sans CJK KR",sans-serif';
   ctx.textBaseline='middle';

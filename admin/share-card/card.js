@@ -1,4 +1,7 @@
-import {createClient} from '/admin/production-storage.js';
+import {createClient,imageBase} from '/admin/production-storage.js';
+import {readMetadata,validPath} from '/kakao-kkomi/store.js';
+import {composeBanner} from '/kakao-kkomi/compose.js';
+import {commonFrom,representativeURL,prepareRepresentative,stockSettings,saveLinkMedia,refreshLinkMedia} from './media.js';
 const home = 'https://euphonious-babka-a95f32.netlify.app/';
 const directions = ['horizontal', 'vertical'];
 // The two daily generators paint these date pills on the default artwork.
@@ -6,7 +9,6 @@ const dailyArtwork = {
   horizontal:{pill:[218,542,764,78,35],buttonTop:400,buttonBottom:534},
   vertical:{pill:[251,1289,687,88,25],buttonTop:1170,buttonBottom:1312}
 };
-const weekdays = ['월요일', '화요일', '수요일', '목요일', '금요일'];
 const palette = ['#20395b', '#674590', '#146b71', '#954628', '#31378e'];
 const backgrounds = {spring:'#f9e4eb',summer:'#c9eef4',fall:'#f2dbbf',winter:'#dae8fa'};
 const byId = id => document.getElementById(id);
@@ -16,11 +18,11 @@ const defaults = direction => ({
   button:'홈페이지 바로가기',imageLink:home,buttonLink:home,showDescription:true,showButton:true,
   image:'',originalHasDate:false,autoDate:true,dateSize:4,dateWeight:'700',dateColor:'#ffffff',dateX:50,
   dateY:direction==='vertical'?84:92, showDog:false,dogWidth:26,dogX:4,dogY:24,
-  season:'',colors:[...palette],photos:Array(5).fill('')
+  season:'',colors:[...palette]
 });
 const client=createClient();
 const configTable='harmony_kakao_share_settings';
-let revision=null;
+let revision=null, metadata, common, storedSettings, representative, representativePreview, saving=false, mediaPending=false, linkRefreshPending=false, linkDirty=false;
 let previewVersion=0, previewURL, previewDay, previewQueued=false;
 const decodedImages=new Map();
 const photoReads=new WeakMap();
@@ -51,33 +53,14 @@ const imageFile = file => new Promise((resolve,reject)=>{
   reader.onerror=()=>reject(Error('이미지 파일을 읽을 수 없습니다.'));
   reader.readAsDataURL(file);
 });
-weekdays.forEach((day,index)=>{
-  const label=document.createElement('label');
-  label.append(day+' 색상');
-  const color=document.createElement('input');color.id='color'+index;color.type='color';
-  color.oninput=color.onchange=()=>{
-    if(current().colors[index]===color.value)return;
-    current().colors[index]=color.value;
-    edited();
-  };
-  label.append(color);
-  const photoLabel=document.createElement('label');photoLabel.append(day+' 꼬미 사진');
-  const input=document.createElement('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';
-  const clear=document.createElement('button');clear.type='button';clear.textContent='기본 사진 사용';
-  clear.onclick=()=>{const target=current();target.photos[index]='';input.value='';photoReads.get(target)?.delete(input);edited();};
-  input.onchange=()=>readPhoto(input,current(),(target,value)=>{target.photos[index]=value;});
-  photoLabel.append(input,clear);byId('weekFields').append(label,photoLabel);
-});
 function sync(){
   const data=current();
   for(const field of form.querySelectorAll('[name]')){
     if(field.type==='checkbox')field.checked=data[field.name];else field.value=data[field.name];
   }
-  weekdays.forEach((_,i)=>{byId('color'+i).value=data.colors[i];});
-  byId('upload').value='';
   render();
 }
-function publishPreview(blob,direction,dateLabel,error=false){
+function publishPreview(blob,error=false){
   const image=byId('image');
   const previousURL=previewURL;
   previewURL=blob?URL.createObjectURL(blob):null;
@@ -86,28 +69,18 @@ function publishPreview(blob,direction,dateLabel,error=false){
   image.hidden=!previewURL;
   if(previousURL)URL.revokeObjectURL(previousURL);
   byId('preview-status').textContent=error?'공유 미리보기를 만들 수 없습니다.':'';
-  if(window.parent!==window){
-    window.parent.postMessage({type:'harmony-share-card-preview',blob,direction,dateLabel,error},location.origin);
-  }
+
 }
 function renderCopy(data){
-  byId('art').href=safeURL(data.imageLink)||home;
-  byId('title').textContent=data.title;
+  byId('art').href=byId('preview-mode').value==='link'?home:(safeURL(data.imageLink)||home);
+  byId('title').textContent=byId('preview-mode').value==='link'?'하모니렌트카 신차·중고차 재고현황':data.title;
   byId('description').textContent=data.description;
-  byId('description').hidden=!data.showDescription;
+  byId('description').hidden=!data.showDescription||byId('preview-mode').value==='link';
   byId('button').textContent=data.button;
-  byId('button').hidden=!data.showButton;
+  byId('button').hidden=!data.showButton||byId('preview-mode').value==='link';
   const buttonLink=safeURL(data.buttonLink)||home;
   byId('button').href=buttonLink;
-  if(window.parent!==window){
-    window.parent.postMessage({
-      type:'harmony-share-card-copy',
-      title:data.title,
-      description:data.showDescription?data.description:'',
-      button:data.showButton?data.button:'',
-      buttonLink
-    },location.origin);
-  }
+
 }
 function render(){
   renderCopy(current());
@@ -115,7 +88,7 @@ function render(){
   queuePreview();
 }
 function queuePreview(){
-  if(previewQueued||pendingFiles)return;
+  if(!common||previewQueued||pendingFiles)return;
   previewQueued=true;
   requestAnimationFrame(updatePreview);
 }
@@ -124,18 +97,22 @@ async function updatePreview(){
   try{
     if(pendingFiles)return;
     const direction=byId('editing').value;
-    const data=structuredClone(current());
-    const override=byId('dateOverride').value;
     const now=new Date();
     previewDay=kstDay(now);
-    const date=override?new Date(override+'T12:00:00+09:00'):now;
-    const dateLabel=kst.format(date);
     if(!previewURL)byId('preview-status').textContent='공유 미리보기를 만드는 중입니다.';
     try{
-      const {file}=await artwork(data,direction,date,()=>version===previewVersion);
-      if(file&&version===previewVersion)publishPreview(file,direction,dateLabel);
+      let file;
+      if(byId('preview-mode').value==='link'){
+        const canvas=document.createElement('canvas');
+        await composeBanner(canvas,representativePreview||representativeURL(metadata),
+          stockSettings(metadata.kkomi,common,draft.horizontal),now);
+        file=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg'));
+      }else{
+        ({file}=await artwork(cardData(direction),direction,now,()=>version===previewVersion));
+      }
+      if(file&&version===previewVersion)publishPreview(file);
     }catch{
-      if(version===previewVersion)publishPreview(null,direction,dateLabel,true);
+      if(version===previewVersion)publishPreview(null,true);
     }
   }finally{
     previewQueued=false;
@@ -156,6 +133,7 @@ async function readPhoto(input,target,apply){
   const read={};
   reads.set(input,read);
   pendingFiles++;
+  byId('save').disabled=true;
   edited();
   try{
     const value=await imageFile(file);
@@ -163,82 +141,147 @@ async function readPhoto(input,target,apply){
   }catch(error){announce(error.message);}
   finally{
     pendingFiles--;
+    if(!pendingFiles&&!mediaPending&&!saving&&revision!==null)byId('save').disabled=false;
     void render();
   }
 }
 byId('editing').onchange=()=>{clearPrepared();sync();};
 byId('sending').onchange=()=>edited(false);
-byId('dateOverride').oninput=byId('dateOverride').onchange=()=>{clearPrepared();render();};
+byId('preview-mode').onchange=()=>{render();};
 function updateField(event){
   const field=event.target;
   if(!field.name)return;
   const value=field.type==='checkbox'?field.checked:field.value;
   if(current()[field.name]===value)return;
   current()[field.name]=value;
+  if(byId('editing').value==='horizontal'&&['dogX','dogY','dogWidth'].includes(field.name))linkDirty=true;
   edited(!['title','description','button','imageLink','buttonLink','showDescription','showButton'].includes(field.name));
 }
 form.addEventListener('input',updateField);
 form.addEventListener('change',updateField);
 form.onsubmit=event=>event.preventDefault();
-byId('upload').onchange=event=>readPhoto(event.target,current(),(target,value)=>{target.image=value;});
-byId('clearImage').onclick=()=>{
-  const target=current(),input=byId('upload');
-  target.image='';
-  input.value='';
-  photoReads.get(target)?.delete(input);
-  edited();
+function cardData(direction,settings=null){
+  const card=settings?{...defaults(direction),...settings[direction]}:draft[direction];
+  const media=settings?commonFrom(settings,metadata):common;
+  const savedKey=settings?settings.common?.representative:common.representative;
+  const key=validPath(savedKey)?savedKey:'';
+  const image=settings?(key?imageBase+key:card.image):(representativePreview||(key?imageBase+key:card.image));
+  return {...card,...media,image,originalHasDate:(key||(!settings&&representativePreview))?false:card.originalHasDate};
+}
+for(const [id,key] of [['show-dog','showDog'],['weekday-colors','weekdayColors'],['season','season']]){
+  byId(id).onchange=event=>{
+    linkDirty=true;
+    common[key]=event.target.type==='checkbox'?event.target.checked:event.target.value;
+    edited();
+  };
+}
+byId('dog-photo').onchange=event=>readPhoto(event.target,common,(_,value)=>{
+  if(value.length>466000){announce('공유용 꼬미 사진을 350KB 이하로 선택하세요.');return;}
+  common.photo=value;
+  linkDirty=true;
+});
+byId('representative').onchange=async event=>{
+  const input=event.target,file=input.files[0];
+  if(!file||mediaPending||saving)return;
+  byId('save').disabled=true;
+  input.disabled=true;
+  mediaPending=true;
+  try{
+    if(file.size>5000000||!/^image[/](jpeg|png|webp)$/.test(file.type))throw Error('5MB 이하 JPG·PNG·WebP를 선택하세요.');
+    const next=await prepareRepresentative(file);
+    if(representativePreview)URL.revokeObjectURL(representativePreview);
+    representative=next;
+    representativePreview=URL.createObjectURL(next);
+    edited();
+  }catch(error){announce(error.message);}
+  finally{mediaPending=false;input.disabled=false;input.value='';if(!pendingFiles&&revision!==null)byId('save').disabled=false;}
 };
-byId('reset').onclick=()=>{draft[byId('editing').value]=defaults(byId('editing').value);editVersion++;clearPrepared();sync();announce('기본값을 편집 화면에 불러왔습니다. 설정 저장을 누르면 확정됩니다.');};
+byId('download-representative').onclick=async()=>{
+  try{
+    const response=representative?null:await fetch(representativeURL(metadata),{cache:'no-store'});
+    if(response&&!response.ok)throw Error('대표 이미지를 읽지 못했습니다.');
+    const url=URL.createObjectURL(representative||await response.blob());
+    const link=document.createElement('a');
+    link.download='harmony-representative.jpg';link.href=url;link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(error){announce(error.message);}
+};
+byId('copy-link').onclick=async()=>{
+  if(!metadata)return;
+  const button=byId('copy-link');
+  const today=kstDay(new Date());
+  const revisionStamp=String(metadata.updatedAt||'').replace(/[^A-Za-z0-9]/g,'').slice(0,60);
+  const url=new URL(home);
+  url.searchParams.set('kakao',[today,revisionStamp,Date.now()].join('-'));
+  button.disabled=true;
+  try{
+    const response=await fetch('/kakao-daily/latest.jpg?preview='+crypto.randomUUID(),{cache:'no-store'});
+    if(!response.ok)throw Error('일반 링크 이미지를 읽지 못했습니다.');
+    const image=await response.blob();
+    const prefix=new TextDecoder().decode(await image.slice(0,2048).arrayBuffer());
+    if(!prefix.includes('HARMONY-KAKAO:'+today+':'+revisionStamp))throw Error('현재 설정의 일반 링크 이미지를 생성 중입니다. 완료 후 다시 눌러 주세요.');
+    try{await navigator.clipboard.writeText(url.href);announce('일반 공유 링크를 복사했습니다.');}
+    catch{announce(url.href);}
+  }catch(error){announce(error.message);}
+  finally{button.disabled=false;}
+};
 byId('save').onclick=async()=>{
   if(revision===null){announce('공용 설정을 불러온 뒤 저장할 수 있습니다.');return;}
-  if(pendingFiles){announce('사진을 모두 읽은 뒤 저장해 주세요.');return;}
+  if(saving||mediaPending||pendingFiles){announce('사진을 모두 읽은 뒤 저장해 주세요.');return;}
   const savingVersion=editVersion;
   for(const key of directions){
     if(!safeURL(draft[key].imageLink)||!safeURL(draft[key].buttonLink)){
       announce((key==='vertical'?'세로형':'가로형')+' 연결 주소를 http:// 또는 https://로 입력하세요.');return;
     }
   }
-  const settings=structuredClone({...draft,sending:byId('sending').value});
+  const settings=structuredClone({...storedSettings,...draft,common,sending:byId('sending').value});
   if(new Blob([JSON.stringify(settings)]).size>6400000){announce('공용 저장 한도를 초과했습니다. 사진 파일 용량을 줄여 주세요.');return;}
-  byId('save').disabled=true;
+  saving=true;
+  const controls=Array.from(document.querySelectorAll('input,select,button')).filter(el=>!el.disabled);
+  controls.forEach(el=>{el.disabled=true;});
+  let linkSaved=false, cardSaved=false;
   try{
+    const currentRow=await readShared();
+    if(currentRow.revision!==revision)throw Error('팀원이 먼저 변경했습니다. 새로고침해 최신값을 확인해 주세요.');
+    if(representative||linkDirty){
+      metadata=await saveLinkMedia(client,metadata,common,draft.horizontal,representative);
+      linkSaved=true;
+      linkDirty=false;
+      linkRefreshPending=true;
+      if(representative){
+        common.representative=metadata.image;
+        settings.common.representative=metadata.image;
+        representative=null;
+        URL.revokeObjectURL(representativePreview);
+        representativePreview=null;
+      }
+    }
     const {data,error}=await client.from(configTable).update({
       settings,revision:revision+1,updated_at:new Date().toISOString()
     }).eq('id',1).eq('revision',revision).select('revision').maybeSingle();
     if(error||!data)throw Error(error?.message||'팀원이 먼저 변경했습니다. 새로고침해 최신값을 확인해 주세요.');
     revision=data.revision;
+    storedSettings=settings;
     savedVersion=savingVersion;
+    cardSaved=true;
     clearPrepared();
-    announce('팀 공용 설정을 저장했습니다.');
-  }catch(error){announce(error.message);}
-  finally{byId('save').disabled=false;}
+    if(linkRefreshPending){
+      await refreshLinkMedia(client,metadata);
+      linkRefreshPending=false;
+      announce('설정 저장 완료 · 일반 링크 이미지 갱신 요청 접수');
+    }else announce('설정을 저장했습니다.');
+  }catch(error){
+    announce(cardSaved?'설정 저장 완료 · 일반 링크 갱신 요청 실패: '+error.message:
+      (linkSaved?'일반 링크 설정만 저장됨 · 카드 저장 실패: ':'저장 실패 · ')+error.message);
+  }finally{
+    saving=false;
+    controls.forEach(el=>{el.disabled=false;});
+    render();
+  }
 };
-const previewImage=byId('image');
-if(window.parent!==window){
-  new ResizeObserver(([entry])=>{
-    const width=entry.contentRect.width;
-    if(width>0)window.parent.postMessage({type:'harmony-share-card-size',width},location.origin);
-  }).observe(previewImage);
-}
 for(const type of ['pc','mobile'])byId(type).onclick=()=>{
   byId('card').classList.toggle('mobile',type==='mobile');
   for(const mode of ['pc','mobile'])byId(mode).setAttribute('aria-pressed',String(type===mode));
-};
-byId('copy').onclick=async()=>{
-  try{await navigator.clipboard.writeText(home);announce('기존 재고현황 홈페이지 링크를 복사했습니다.');}
-  catch{
-    const field=document.createElement('textarea');
-    field.value=home;
-    field.readOnly=true;
-    field.style.cssText='position:fixed;top:0;left:0;opacity:0';
-    document.body.append(field);
-    field.select();
-    let copied=false;
-    try{copied=document.execCommand('copy');}
-    catch{}
-    finally{field.remove();byId('copy').focus({preventScroll:true});}
-    announce(copied?'기존 재고현황 홈페이지 링크를 복사했습니다.':'클립보드에 복사하지 못했습니다. '+home);
-  }
 };
 const shareButton=byId('share');
 const linkFor = value => {
@@ -249,6 +292,7 @@ const linkFor = value => {
 function loadImage(src){
   if(decodedImages.has(src))return decodedImages.get(src);
   const image=new Image();
+  if(/^https?:/.test(src))image.crossOrigin='anonymous';
   image.src=src;
   const decoded=image.decode().then(()=>image).catch(error=>{
     if(decodedImages.get(src)===decoded)decodedImages.delete(src);
@@ -266,7 +310,7 @@ async function artwork(data,direction,date,isCurrent=()=>true){
   const index=dayIndex(date);
   const [base,photo]=await Promise.all([
     loadImage(data.image||localImage(direction)),
-    data.showDog?loadImage(data.photos[index]||'/kakao-kkomi/portrait.webp'):null
+    data.showDog?loadImage(data.photo||'/kakao-kkomi/portrait.webp'):null
   ]);
   if(!isCurrent())return {};
   const canvas=document.createElement('canvas');
@@ -321,7 +365,7 @@ async function artwork(data,direction,date,isCurrent=()=>true){
         top=below>=buttonBottom&&below-top<=top-above?below:above;
       }
     }
-    ctx.fillStyle=data.colors[index];
+    ctx.fillStyle=data.weekdayColors?(data.colors[index]||palette[index]):'#20395b';
     ctx.fillRect(left,top,bandWidth,bandHeight);
     ctx.textAlign='center';
     ctx.textBaseline='middle';
@@ -341,7 +385,7 @@ function clearPrepared(){
 async function snapshot(){
   const row=await readShared();
   const direction=row.settings.sending==='vertical'?'vertical':'horizontal';
-  const data={...defaults(direction),...row.settings[direction]};
+  const data=cardData(direction,row.settings);
   return {direction,data,revision:row.revision};
 }
 shareButton.onclick=async()=>{
@@ -350,7 +394,7 @@ shareButton.onclick=async()=>{
     return;
   }
   try{
-    if(pendingFiles||editVersion!==savedVersion)throw Error('변경한 설정을 먼저 저장해 주세요.');
+    if(mediaPending||saving||pendingFiles||editVersion!==savedVersion)throw Error('변경한 설정을 먼저 저장해 주세요.');
     if(!window.Kakao)throw Error('카카오 SDK에 연결할 수 없습니다.');
     if(!Kakao.isInitialized())Kakao.init('d2c20faf9ec933c0794fb9284bc10a24');
     if(prepared){
@@ -399,18 +443,24 @@ setInterval(()=>{
   }
 },60000);
 (async()=>{
-  byId('save').disabled=true;
-  shareButton.disabled=true;
+  const fields=[...document.querySelectorAll('input,select,button')];
+  fields.forEach(field=>{field.disabled=true;});
   try{
     const {data,error}=await client.auth.getUser();
     if(error||data?.user?.app_metadata?.harmony_admin!==true)throw Error('관리자 로그인이 필요합니다.');
     const row=await readShared();
-    const saved=row.settings; revision=row.revision;
+    const saved=row.settings;
+    metadata=await readMetadata(client);
+    revision=row.revision;
+    storedSettings=saved;
+    common=commonFrom(saved,metadata);
+    byId('show-dog').checked=common.showDog;
+    byId('weekday-colors').checked=common.weekdayColors;
+    byId('season').value=common.season;
     savedVersion=editVersion;
     for(const direction of directions)draft[direction]={...defaults(direction),...saved[direction]};
     byId('sending').value=saved.sending==='vertical'?'vertical':'horizontal';
     sync();
-    byId('save').disabled=false;
-    shareButton.disabled=false;
+    fields.forEach(field=>{field.disabled=false;});
   }catch(error){announce(error.message);}
 })();

@@ -1,6 +1,4 @@
 const path='inventory/kakao-preview.json';
-export const portrait='/kakao-kkomi/portrait.webp';
-export const defaults={visible:false,weekdayColors:false,width:280,top:24,side:'left',photo:'',backdrop:'lavender'};
 export const validPath=value=>typeof value==='string'&&/^inventory\/kakao-preview\/[0-9]+\.jpg$/.test(value);
 export async function readMetadata(client){
   const url=client.storage.from('gallery').getPublicUrl(path).data.publicUrl;
@@ -10,9 +8,10 @@ export async function readMetadata(client){
   if(!validPath(data.image))throw Error('기존 대표 이미지 주소를 확인해 주세요.');
   return data;
 }
-export async function updateMetadata(client,changes){
+export async function updateMetadata(client,changes,expectedRevision){
   const write=async()=>{
     const current=await readMetadata(client);
+    if(expectedRevision&&current.updatedAt!==expectedRevision)throw Error('일반 링크 설정이 다른 곳에서 변경됐습니다. 새로고침해 주세요.');
     const last=Date.parse(current.updatedAt);
     const updatedAt=new Date(Math.max(Date.now(),Number.isFinite(last)?last+1:0)).toISOString();
     const next={...current,...changes,updatedAt};

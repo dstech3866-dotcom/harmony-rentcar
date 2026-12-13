@@ -19,16 +19,6 @@ export function dateNumber(date) {
   if (!Number.isFinite(time) || new Date(time).toISOString().slice(0,10) !== date) throw Error('날짜 형식을 확인하세요.');
   return time / dayMs;
 }
-export function weekdays(date, count) {
-  let n = dateNumber(date);
-  if(!Number.isInteger(count)||count<1||count>31) throw Error('등록 개수는 1~31개여야 합니다.');
-  const days = [];
-  while (days.length < count) {
-    const time = new Date(n++ * dayMs);
-    if (![0,6].includes(time.getUTCDay())) days.push(time.toISOString().slice(0,10));
-  }
-  return days;
-}
 export function activeEntry(entries, now = Date.now()) {
   const cutoff = Math.floor((Number(now)+9*3600000)/dayMs);
   return entries.filter(x => {
@@ -53,7 +43,7 @@ export function mergeEntries(existing, incoming) {
   for (const row of incoming) {
     const n=dateNumber(row.date);
     if ([0,6].includes(new Date(n*dayMs).getUTCDay())) throw Error(row.date+'은 주말입니다.');
-    if(dates.has(row.date)) throw Error(row.date+' 날짜가 일괄 자료에서 중복됩니다.');
+    if(dates.has(row.date)) throw Error(row.date+' 날짜가 중복됩니다.');
     dates.add(row.date);
     const next={date:row.date,enabled:row.enabled!==false,theme:themeFor(row.theme)};
     const story=String(row.story||'').trim();
