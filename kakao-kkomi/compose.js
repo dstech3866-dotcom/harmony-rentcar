@@ -1,30 +1,22 @@
+import {weekdayDateColor} from './weekly.mjs';
  function load(src){
   const img=new Image();
   if(/^https?:/.test(src))img.crossOrigin='anonymous';
   img.src=src;
   return img.decode().then(()=>img);
  }
- function hsv(r,g,b){
-  r/=255;g/=255;b/=255;
-  const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
-  const h=d?(max===r?((g-b)/d)%6:max===g?(b-r)/d+2:(r-g)/d+4):0;
-  return [(h*60+360)%360,max?d/max:0,max];
- }
- function rgb(h,s,v){
-  const c=v*s,x=c*(1-Math.abs((h/60)%2-1)),m=v-c;
-  const colors=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];
-  return colors.map(n=>Math.round((n+m)*255));
- }
  const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
  function contain(w,h,maxW,maxH){const scale=Math.min(maxW/w,maxH/h);return [Math.round(w*scale),Math.round(h*scale)];}
-export async function composeBanner(canvas,sourceUrl,kkomi={},dateTime=new Date()){
+export async function composeBanner(canvas,sourceUrl,kkomi={},dateTime=new Date(),drawDate=true){
   const source=await load(sourceUrl);
   const parts=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'numeric',day:'numeric',weekday:'long'}).formatToParts(dateTime);
   const get=type=>parts.find(part=>part.type===type).value;
   const weekday=get('weekday');
   const art=document.createElement('canvas');art.width=1017;art.height=534;
   const a=art.getContext('2d',{willReadFrequently:true});
-  a.drawImage(source,0,0,1017,534);
+  const [sw,sh]=contain(source.naturalWidth,source.naturalHeight,1017,534);
+  a.fillStyle='#fff';a.fillRect(0,0,1017,534);
+  a.drawImage(source,(1017-sw)/2,(534-sh)/2,sw,sh);
   let cropped=art;
   if(kkomi.visible){
    const pixels=a.getImageData(0,0,1017,534).data;
@@ -34,16 +26,6 @@ export async function composeBanner(canvas,sourceUrl,kkomi={},dateTime=new Date(
    while(r<152&&white(1016-r))r++;
    cropped=document.createElement('canvas');cropped.width=1017-l-r;cropped.height=534;
    cropped.getContext('2d').drawImage(art,l,0,cropped.width,534,0,0,cropped.width,534);
-  }
-  if(kkomi.weekdayColors){
-   const hue=[168,215,268,144,345,205,186]['월화수목금토일'.indexOf(weekday[0])];
-   const layer=cropped.getContext('2d');
-   const pixels=layer.getImageData(0,0,cropped.width,534),d=pixels.data;
-   for(let i=0;i<d.length;i+=4){
-    const [h,s,v]=hsv(d[i],d[i+1],d[i+2]);
-    if(h>=175&&h<=255&&s>=.13&&v>=.22){const color=rgb(hue,s,v);d[i]=color[0];d[i+1]=color[1];d[i+2]=color[2];}
-   }
-   layer.putImageData(pixels,0,0);
   }
   canvas.width=1200;canvas.height=630;
   const ctx=canvas.getContext('2d');
@@ -60,7 +42,9 @@ export async function composeBanner(canvas,sourceUrl,kkomi={},dateTime=new Date(
    const [w,h]=contain(photo.naturalWidth,photo.naturalHeight,width,522-y),px=x+(width-w)/2;
    ctx.save();ctx.beginPath();ctx.roundRect(px,y,w,h,20);ctx.clip();ctx.drawImage(photo,px,y,w,h);ctx.restore();
   }else ctx.drawImage(cropped,(1200-1017)/2,0);
-  ctx.fillStyle='#0a1a38';ctx.beginPath();ctx.roundRect(218,542,764,78,35);ctx.fill();
+  if(!drawDate)return;
+  ctx.fillStyle=kkomi.weekdayColors?weekdayDateColor(dateTime):'#0a1a38';
+  ctx.beginPath();ctx.roundRect(218,542,764,78,35);ctx.fill();
   ctx.font='bold 46px "Malgun Gothic","Noto Sans CJK KR",sans-serif';
   ctx.textBaseline='middle';
   const date=get('year')+'년 '+get('month')+'월 '+get('day')+'일 ';

@@ -2,13 +2,17 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {createRequire} from 'node:module';
-import {extname} from 'node:path';
+import {extname,join} from 'node:path';
 import {test} from 'node:test';
+import sharp from 'sharp';
+import og from '../netlify/edge-functions/kakao-og.ts';
+import {weeklyImage} from '../netlify/functions/kakao-weekly.mjs';
+import {activeSlot,dateParts,days,originalKey} from '../kakao-kkomi/weekly.mjs';
 
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.PLAYWRIGHT_PATH||'playwright');
 const origin='http://localhost:18799';
-const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.jpg':'image/jpeg'};
+const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.webp':'image/webp','.jpg':'image/jpeg'};
 const mock=`
  export const imageBase='/fake/gallery/';
  const identity={app_metadata:{harmony_admin:true}};
@@ -17,9 +21,14 @@ const mock=`
     auth:{getUser:async()=>({data:{user:identity}}),getSession:async()=>({data:{session:{access_token:'test'}}})},
     storage:{from:()=>({
      getPublicUrl:key=>({data:{publicUrl:imageBase+key}}),
-     upload:async(key,blob)=>{
+     upload:async(key,blob,options)=>{
       if(key.endsWith('.json'))parent.fakeMetadata=JSON.parse(await blob.text());
-      else parent.fakeImages[key]=blob;
+      else {
+        if(options?.upsert!==false||parent.fakeImages[key])throw Error("immutable object write rejected");
+        parent.fakeImages[key]=blob;
+        const result=await fetch('/fixture-upload?key='+encodeURIComponent(key),{method:'POST',body:blob});
+        if(!result.ok)throw Error('fixture upload failed');
+      }
       return {};
      }
     })},
@@ -40,6 +49,9 @@ const mock=`
  }
  const fetchNative=window.fetch.bind(window);
  window.fetch=(input,opts)=>{
+   if(String(input).startsWith('/.netlify/functions/kakao-weekly')){
+     return fetchNative(input,{method:'POST',body:JSON.stringify(parent.fakeMetadata)});
+   }
    const p=new URL(input,location.origin).pathname;
    if(p.endsWith('kakao-preview.json'))return Promise.resolve(Response.json(parent.fakeMetadata));
    if(p.includes('trigger-kakao-publish')){
@@ -51,9 +63,28 @@ const mock=`
 `;
 
 async function run(t){
+  const images=new Map();
   const server=createServer(async(req,res)=>{
     const reqPath=new URL(req.url,origin).pathname;
     try{
+      const requestBody=async()=>{const chunks=[];for await(const chunk of req)chunks.push(chunk);return Buffer.concat(chunks);};
+      if(reqPath==='/fixture-upload'){
+        images.set(new URL(req.url,origin).searchParams.get('key'),await requestBody());
+        res.end();return;
+      }
+      if(reqPath==='/.netlify/functions/kakao-weekly'){
+        const metadata=JSON.parse(await requestBody());
+        const output=await weeklyImage(new Request(origin+reqPath),{
+          now:new Date('2026-12-13T10:00:00Z'),
+          fetcher:async url=>url.includes('kakao-preview.json')?Response.json(metadata):
+            new Response(images.get(new URL(url).pathname.split('/gallery/')[1]))
+        });
+        res.writeHead(output.status,Object.fromEntries(output.headers));
+        res.end(Buffer.from(await output.arrayBuffer()));return;
+      }
+      if(reqPath.startsWith('/fake/gallery/')&&images.has(reqPath.slice('/fake/gallery/'.length))){
+        res.writeHead(200,{'content-type':mime[extname(reqPath)]});res.end(images.get(reqPath.slice('/fake/gallery/'.length)));return;
+      }
       if(reqPath==='/admin/production-storage.js'){
         res.writeHead(200,{'content-type':'text/javascript'});res.end(mock);return;
       }
@@ -77,18 +108,18 @@ async function run(t){
   t.after(()=>browser.close());
   return browser;
 }
-const seed={image:'inventory/kakao-preview/100.jpg',updatedAt:'2026-12-12T10:00:00.000Z',promoArtwork:{existing:'original.png'},kkomi:{photo:'',photos:{2:'legacy-photo'},photoMode:'manual',photoSlot:0,visible:false}};
+const seed={image:originalKey,updatedAt:'2026-12-12T10:00:00.000Z',promoArtwork:{existing:'original.png'},kkomi:{photo:'',photos:{2:'legacy-photo'},photoMode:'manual',photoSlot:0,visible:false}};
 async function open(browser,width){
   const page=await browser.newPage({viewport:{width,height:990},acceptDownloads:true});
   await page.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
   await page.clock.setFixedTime(new Date('2026-12-13T10:00:00Z'));
   await page.addInitScript(metadata=>{
     if(window===parent){
-      window.fakeMetadata=metadata;window.fakeImages={};window.fakeTriggers=[];
-      window.fakeCard={revision:1,settings:{sending:'horizontal',vertical:{title:'세로 기존',photos:['old photo']},horizontal:{title:'가로 기존'}}};
+      window.fakeMetadata=JSON.parse(localStorage.getItem('fixture-meta')||'null')||metadata;window.fakeImages={};window.fakeTriggers=[];
+      window.fakeCard=JSON.parse(localStorage.getItem('fixture-card')||'null')||{revision:1,settings:{sending:'horizontal',vertical:{title:'세로 기존',photos:['old photo']},horizontal:{title:'가로 기존'}}};
     }
     window.Kakao={isInitialized:()=>true,Share:{
-      async uploadImage({file}){parent.sentBytes=file[0].size;return {infos:{original:{url:'https://test.kakaocdn.net/test.jpg'}}};},
+      async uploadImage({file}){parent.sentBytes=file[0].size;parent.sdkBlob=file[0];return {infos:{original:{url:'https://test.kakaocdn.net/test.jpg'}}};},
       sendDefault(request){parent.sentCard=request;}
     }};
     Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{parent.copiedFinal=text;}}});
@@ -112,6 +143,23 @@ test('single share menu preserves URL and SDK workflows on PC and mobile',async 
     assert.equal(await page.locator('#customer-panel').isVisible(),false);
     assert.equal(await editor.getByRole('button',{name:'설정 저장',exact:true}).count(),1);
     await size(page,1200,630);
+    await editor.locator('#weekly-slot').selectOption('mon');
+    await editor.locator('#preview-mode').selectOption('link');
+    await editor.locator('#weekly-preview').selectOption('today');
+    const frame=page.frames().find(item=>item.url().includes('/share-card/card.html'));
+    await editor.locator('#image[data-date="2026-12-13"]').waitFor();
+    const prior=await editor.locator('#image').getAttribute('src');
+    await page.clock.setFixedTime(new Date('2026-12-13T15:00:00Z'));
+    await frame.waitForFunction(src=>document.querySelector('#image').src!==src&&
+      document.querySelector('#image').naturalWidth===1200&&
+      document.querySelector('#image').dataset.date==='2026-12-14',prior);
+    if(process.env.HARMONY_EVIDENCE){
+      await editor.locator(width===390?'#mobile':'#pc').click();
+      await frame.locator('main').screenshot({path:join(process.env.HARMONY_EVIDENCE,
+        width===390?'Harmony_Admin_Mobile.png':'Harmony_Admin_PC.png')});
+    }
+    await page.clock.setFixedTime(new Date('2026-12-13T10:00:00Z'));
+    await editor.locator('#preview-mode').selectOption('sdk');
     await editor.locator('#copy-link').click();
     await editor.getByText('일반 공유 링크를 복사했습니다.',{exact:true}).waitFor();
     assert.match(await page.evaluate(()=>copiedFinal),/netlify\.app\/\?kakao=2026-12-13/);
@@ -138,26 +186,156 @@ test('single share menu preserves URL and SDK workflows on PC and mobile',async 
   }
 });
 
-test('representative replacement updates both share paths while preserving old image references',async t=>{
+
+test('weekday uploads, custom color, saved reload and original download',async t=>{
   const browser=await run(t);
   const {page,editor}=await open(browser,1440);
   const img=new URL('../quiz/kkomi.webp',import.meta.url).pathname;
-  await editor.locator('#representative').setInputFiles(img);
-  await editor.locator('#representative:enabled').waitFor();
+  await editor.locator('#weekly-slot').selectOption('tue');
+  await editor.locator('#weekly-file').setInputFiles(img);
+  await editor.getByText('개별 등록 이미지',{exact:true}).waitFor();
+  await editor.locator('#weekly-download').click();
+  await editor.locator('#weekly-slot').selectOption('manual');
+  await editor.locator('#weekly-mode').selectOption('manual');
+  await editor.locator('#weekly-color').fill('#e78133');
+  await editor.locator('#weekly-strength').fill('42');
   await editor.locator('#show-dog').check();
   await editor.locator('#dog-photo').setInputFiles(img);
-  await editor.locator('#save:enabled').waitFor();
-  await editor.locator('#save').click();
-  await editor.getByText('일반 링크 이미지 갱신 요청 접수',{exact:false}).waitFor();
-  const state=await page.evaluate(()=>({meta:fakeMetadata,settings:fakeCard.settings,triggers:fakeTriggers,images:Object.keys(fakeImages)}));
-  assert.equal(state.triggers.length,1);
-  assert.equal(state.settings.common.representative,state.meta.image);
-  assert.deepEqual(state.images,[state.meta.image]);
+  await editor.locator('#save:enabled').click();
+  await editor.getByText('설정을 저장했습니다.',{exact:true}).waitFor();
+  const state=await page.evaluate(()=>({meta:fakeMetadata,settings:fakeCard.settings,images:Object.keys(fakeImages)}));
+  assert.equal(state.meta.image,originalKey);
+  assert.equal(state.meta.weekly.mode,'manual');
+  assert.equal(state.meta.weekly.slots.manual.color,'#e78133');
+  assert.equal(state.meta.weekly.slots.manual.strength,42);
+  assert.match(state.meta.weekly.slots.tue.source,/\.webp$/);
+  assert.equal(state.images.length,8);
   assert.deepEqual(state.meta.promoArtwork,seed.promoArtwork);
-  assert.deepEqual(state.meta.kkomi.photos,seed.kkomi.photos);
-  assert.equal(state.meta.kkomi.singlePhoto,true);
-  const downloadEvent=page.waitForEvent('download');
-  await editor.locator('#download-representative').click();
-  assert.equal((await downloadEvent).suggestedFilename(),'harmony-representative.jpg');
+  assert.equal(state.meta.kkomi.visible,true);
+  await editor.locator('#copy-link').click();
+  await editor.getByText('일반 공유 링크를 복사했습니다.',{exact:true}).waitFor();
+  await page.evaluate(()=>{
+    localStorage.setItem('fixture-meta',JSON.stringify(fakeMetadata));
+    localStorage.setItem('fixture-card',JSON.stringify(fakeCard));
+  });
+  await page.reload();
+  await page.getByRole('button',{name:'카카오톡 공유 관리',exact:true}).click();
+  await editor.locator('#weekly-mode option:checked[value="manual"]').waitFor({state:'attached'});
+  await editor.locator('#save:enabled').waitFor();
+  assert.equal(await editor.locator('#weekly-mode').inputValue(),'manual');
+  await editor.locator('#weekly-slot').selectOption('manual');
+  assert.equal(await editor.locator('#weekly-strength').inputValue(),'42');
+  const downloaded=page.waitForEvent('download');
+  await editor.locator('#weekly-original').click();
+  assert.deepEqual(await readFile(await (await downloaded).path()),
+    await readFile(new URL('../kakao-kkomi/weekly/original.jpg',import.meta.url)));
+  await editor.locator('#weekly-restore-slot').click();
+  assert.equal(await editor.locator('#weekly-strength').inputValue(),'0');
+  await editor.locator('#weekly-reset').click();
+  assert.equal(await editor.locator('#weekly-mode').inputValue(),'auto');
+  await editor.locator('#weekly-slot').selectOption('tue');
+  await editor.getByText('원본 기반 이미지',{exact:true}).waitFor();
+});
+
+test('request-time KST rollover and OG JPEG generation',async()=>{
+  const frameKeys={};
+  const images=new Map();
+  for(const slot of [...days,'base','manual']){
+    const filename=slot==='base'?'original':slot==='manual'?'fri':slot;
+    const key='inventory/kakao-preview/'+crypto.randomUUID()+'.jpg';
+    frameKeys[slot]=key;
+    images.set(key,await readFile(new URL('../kakao-kkomi/weekly/'+filename+'.jpg',import.meta.url)));
+  }
+  const metadata={weekly:{mode:'auto',frames:frameKeys},updatedAt:'2026-12-14T00:00:00Z'};
+  let selected;
+  const fixture=async url=>{
+    if(url.includes('kakao-preview.json'))return Response.json(metadata);
+    selected=new URL(url).pathname.split('/gallery/')[1];
+    return new Response(images.get(selected));
+  };
+  for(const [stamp,key] of [
+    ['2026-12-13T14:59:59.999Z','base'],['2026-12-13T15:00:00.000Z','mon'],
+    ['2026-12-14T14:59:59.999Z','mon'],['2026-12-14T15:00:00.000Z','tue'],
+    ['2026-12-15T15:00:00.000Z','wed'],['2026-12-16T15:00:00.000Z','thu'],
+    ['2026-12-17T15:00:00.000Z','fri'],['2026-12-18T15:00:00.000Z','base'],
+    ['2026-12-19T15:00:00.000Z','base']
+  ]){
+    const now=new Date(stamp);
+    const response=await weeklyImage(new Request(origin),{now,fetcher:fixture});
+    assert.equal(response.status,200);
+    assert.equal(selected,frameKeys[key]);
+    assert.equal(response.headers.get('x-harmony-kakao-day'),dateParts(now).iso);
+    const bytes=Buffer.from(await response.arrayBuffer());
+    const {width,height}=await sharp(bytes).metadata();
+    assert.deepEqual([width,height],[1200,630]);
+  }
+  for(const [mode,key] of [['manual','manual'],['base','base']]){
+    metadata.weekly.mode=mode;
+    assert.equal(activeSlot(metadata.weekly,new Date('2026-12-14T05:00Z')),key);
+    assert.equal((await weeklyImage(new Request(origin),{fetcher:fixture})).status,200);
+    assert.equal(selected,frameKeys[key]);
+  }
+  const native=globalThis.fetch;
+  globalThis.fetch=fixture;
+  try{
+    const next=()=>Promise.resolve(new Response('<head><meta property="og:image" content="old"></head>',
+      {headers:{'content-type':'text/html'}}));
+    const result=await og(new Request(origin+'/?kakao=test'),{next});
+    assert.match(await result.text(),/og:image.*kakao-weekly\?revision=/);
+    const future=await og(new Request(origin+'/?quiz=2099-12-14&card=9000000000000000000000000000000000000000'),{next});
+    assert.equal(future.status,425);
+    delete metadata.weekly;
+    const legacy=await og(new Request(origin),{next});
+    assert.match(await legacy.text(),/kakao-daily\/latest\.jpg/);
+  }finally{globalThis.fetch=native;}
+});
+
+test('integrated key artwork saves immutable frames and serves the weekday set with no administrator session',async t=>{
+  const browser=await run(t);
+  const {page,editor}=await open(browser,1440);
+  await editor.locator('#weekly-new-set').click();
+  await editor.getByText('신규 대표 이미지',{exact:true}).waitFor();
+  for(const day of days){
+    await editor.locator('#weekly-slot').selectOption(day);
+    assert.equal(await editor.locator('#weekly-strength').inputValue(),'0');
+  }
+  await editor.locator('#save').click();
+  await editor.getByText('설정을 저장했습니다.',{exact:true}).waitFor();
+  const snapshot=await page.evaluate(async()=>{
+    const imageBytes={};
+    for(const [key,data] of Object.entries(fakeImages))imageBytes[key]=Array.from(new Uint8Array(await data.arrayBuffer()));
+    return {metadata:fakeMetadata,row:fakeCard,imageBytes};
+  });
+  assert.equal(snapshot.metadata.image,originalKey);
+  assert.deepEqual(snapshot.metadata.promoArtwork,seed.promoArtwork);
+  assert.equal(Object.keys(snapshot.imageBytes).length,7);
+  const {metadata}=snapshot;
+  const keys=metadata.weekly.frames;
+  for(const [i,day] of [...days,'base','base'].entries()){
+    let selected;
+    const now=new Date(Date.UTC(2026,11,13+i,15));
+    const fetcher=async url=>{
+      if(url.includes('kakao-preview.json'))return Response.json(metadata);
+      selected=new URL(url).pathname.split('/gallery/')[1];
+      return new Response(Uint8Array.from(snapshot.imageBytes[selected]));
+    };
+    const response=await weeklyImage(new Request(origin),{now,fetcher});
+    assert.equal(response.status,200);
+    assert.equal(selected,keys[day]);
+    assert.equal(response.headers.get('X-Harmony-Kakao-Day'),dateParts(now).iso);
+    if(process.env.HARMONY_EVIDENCE){
+      const {writeFile}=await import('node:fs/promises');
+      await writeFile(join(process.env.HARMONY_EVIDENCE,`OG-${i+1}-${day}.jpg`),Buffer.from(await response.arrayBuffer()));
+    }
+  }
+  await editor.locator('#weekly-reset').click();
+  await editor.getByText('원본 기반 이미지',{exact:true}).waitFor();
+  await editor.locator('#save').click();
+  await editor.getByText('설정을 저장했습니다.',{exact:true}).waitFor();
+  await page.waitForFunction(()=>fakeMetadata.weekly.slots.mon.artwork===undefined);
+  const restored=await page.evaluate(()=>({metadata:fakeMetadata,keys:Object.keys(fakeImages)}));
+  assert.equal(restored.metadata.image,originalKey);
+  assert.ok(Object.keys(snapshot.imageBytes).every(key=>restored.keys.includes(key)));
+  assert.equal(restored.metadata.weekly.slots.mon.artwork,undefined);
   await page.close();
 });

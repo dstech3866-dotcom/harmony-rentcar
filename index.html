@@ -293,7 +293,9 @@ document.querySelector('#share').onclick=async()=>{
   if(response.ok){
    const meta=await response.json();
    const match=typeof meta.image==='string'&&meta.image.match(/^inventory\/kakao-preview\/([0-9]+)\.jpg$/);
-   if(match)version='image-'+match[1];
+   const revision=String(meta.updatedAt||'').replace(/[^A-Za-z0-9]/g,'').slice(0,60);
+   if(meta.weekly&&revision)version='weekly-'+revision;
+   else if(match)version='image-'+match[1];
   }
  }catch(e){}
  if(!version){

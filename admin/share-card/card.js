@@ -1,7 +1,9 @@
+import {datePalette} from '/kakao-kkomi/weekly.mjs';
 import {createClient,imageBase} from '/admin/production-storage.js';
-import {readMetadata,validPath} from '/kakao-kkomi/store.js';
+import {readMetadata,updateMetadata,validPath} from '/kakao-kkomi/store.js';
 import {composeBanner} from '/kakao-kkomi/compose.js';
-import {commonFrom,representativeURL,prepareRepresentative,stockSettings,saveLinkMedia,refreshLinkMedia} from './media.js';
+import {commonFrom,stockSettings} from './media.js';
+import {weeklyEditor} from './weekly-media.js';
 const home = 'https://euphonious-babka-a95f32.netlify.app/';
 const directions = ['horizontal', 'vertical'];
 // The two daily generators paint these date pills on the default artwork.
@@ -9,7 +11,8 @@ const dailyArtwork = {
   horizontal:{pill:[218,542,764,78,35],buttonTop:400,buttonBottom:534},
   vertical:{pill:[251,1289,687,88,25],buttonTop:1170,buttonBottom:1312}
 };
-const palette = ['#20395b', '#674590', '#146b71', '#954628', '#31378e'];
+const palette = datePalette;
+const legacyPalette = ['#20395b', '#674590', '#146b71', '#954628', '#31378e'];
 const backgrounds = {spring:'#f9e4eb',summer:'#c9eef4',fall:'#f2dbbf',winter:'#dae8fa'};
 const byId = id => document.getElementById(id);
 const form = byId('fields');
@@ -22,7 +25,7 @@ const defaults = direction => ({
 });
 const client=createClient();
 const configTable='harmony_kakao_share_settings';
-let revision=null, metadata, common, storedSettings, representative, representativePreview, saving=false, mediaPending=false, linkRefreshPending=false, linkDirty=false;
+let revision=null, metadata, common, storedSettings, saving=false, linkDirty=false, weeklyDirty=false;
 let previewVersion=0, previewURL, previewDay, previewQueued=false;
 const decodedImages=new Map();
 const photoReads=new WeakMap();
@@ -46,6 +49,11 @@ const safeURL = value => {
 };
 const announce = text => { byId('status').textContent=text; };
 const current = () => draft[byId('editing').value];
+const weekly=weeklyEditor({announce,changed(isEdit=true){
+  if(isEdit){weeklyDirty=true;edited();}
+  else render();
+}});
+
 const imageFile = file => new Promise((resolve,reject)=>{
   if(!file || !/^image\/(jpeg|png|webp)$/.test(file.type) || file.size>1500000){reject(Error('JPG·PNG·WebP 파일을 1.5MB 이하로 선택하세요.'));return;}
   const reader=new FileReader();
@@ -60,13 +68,14 @@ function sync(){
   }
   render();
 }
-function publishPreview(blob,error=false){
+function publishPreview(blob,error=false,day=''){
   const image=byId('image');
   const previousURL=previewURL;
   previewURL=blob?URL.createObjectURL(blob):null;
   if(previewURL)image.src=previewURL;
   else image.removeAttribute('src');
   image.hidden=!previewURL;
+  image.dataset.date=day;
   if(previousURL)URL.revokeObjectURL(previousURL);
   byId('preview-status').textContent=error?'공유 미리보기를 만들 수 없습니다.':'';
 
@@ -104,13 +113,13 @@ async function updatePreview(){
       let file;
       if(byId('preview-mode').value==='link'){
         const canvas=document.createElement('canvas');
-        await composeBanner(canvas,representativePreview||representativeURL(metadata),
+        await composeBanner(canvas,await weekly.preview(now),
           stockSettings(metadata.kkomi,common,draft.horizontal),now);
         file=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg'));
       }else{
-        ({file}=await artwork(cardData(direction),direction,now,()=>version===previewVersion));
+        ({file}=await artwork({...cardData(direction),image:await weekly.preview(now),originalHasDate:false},direction,now,()=>version===previewVersion));
       }
-      if(file&&version===previewVersion)publishPreview(file);
+      if(file&&version===previewVersion)publishPreview(file,false,kstDay(now));
     }catch{
       if(version===previewVersion)publishPreview(null,true);
     }
@@ -141,7 +150,7 @@ async function readPhoto(input,target,apply){
   }catch(error){announce(error.message);}
   finally{
     pendingFiles--;
-    if(!pendingFiles&&!mediaPending&&!saving&&revision!==null)byId('save').disabled=false;
+    if(!pendingFiles&&!saving&&revision!==null)byId('save').disabled=false;
     void render();
   }
 }
@@ -163,10 +172,8 @@ form.onsubmit=event=>event.preventDefault();
 function cardData(direction,settings=null){
   const card=settings?{...defaults(direction),...settings[direction]}:draft[direction];
   const media=settings?commonFrom(settings,metadata):common;
-  const savedKey=settings?settings.common?.representative:common.representative;
-  const key=validPath(savedKey)?savedKey:'';
-  const image=settings?(key?imageBase+key:card.image):(representativePreview||(key?imageBase+key:card.image));
-  return {...card,...media,image,originalHasDate:(key||(!settings&&representativePreview))?false:card.originalHasDate};
+  const key=validPath(settings?.common?.representative)?settings.common.representative:'';
+  return {...card,...media,image:key?imageBase+key:card.image,originalHasDate:key?false:card.originalHasDate};
 }
 for(const [id,key] of [['show-dog','showDog'],['weekday-colors','weekdayColors'],['season','season']]){
   byId(id).onchange=event=>{
@@ -180,34 +187,9 @@ byId('dog-photo').onchange=event=>readPhoto(event.target,common,(_,value)=>{
   common.photo=value;
   linkDirty=true;
 });
-byId('representative').onchange=async event=>{
-  const input=event.target,file=input.files[0];
-  if(!file||mediaPending||saving)return;
-  byId('save').disabled=true;
-  input.disabled=true;
-  mediaPending=true;
-  try{
-    if(file.size>5000000||!/^image[/](jpeg|png|webp)$/.test(file.type))throw Error('5MB 이하 JPG·PNG·WebP를 선택하세요.');
-    const next=await prepareRepresentative(file);
-    if(representativePreview)URL.revokeObjectURL(representativePreview);
-    representative=next;
-    representativePreview=URL.createObjectURL(next);
-    edited();
-  }catch(error){announce(error.message);}
-  finally{mediaPending=false;input.disabled=false;input.value='';if(!pendingFiles&&revision!==null)byId('save').disabled=false;}
-};
-byId('download-representative').onclick=async()=>{
-  try{
-    const response=representative?null:await fetch(representativeURL(metadata),{cache:'no-store'});
-    if(response&&!response.ok)throw Error('대표 이미지를 읽지 못했습니다.');
-    const url=URL.createObjectURL(representative||await response.blob());
-    const link=document.createElement('a');
-    link.download='harmony-representative.jpg';link.href=url;link.click();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
-  }catch(error){announce(error.message);}
-};
 byId('copy-link').onclick=async()=>{
   if(!metadata)return;
+  if(weeklyDirty||linkDirty){announce('변경한 설정을 먼저 저장해 주세요.');return;}
   const button=byId('copy-link');
   const today=kstDay(new Date());
   const revisionStamp=String(metadata.updatedAt||'').replace(/[^A-Za-z0-9]/g,'').slice(0,60);
@@ -215,11 +197,21 @@ byId('copy-link').onclick=async()=>{
   url.searchParams.set('kakao',[today,revisionStamp,Date.now()].join('-'));
   button.disabled=true;
   try{
-    const response=await fetch('/kakao-daily/latest.jpg?preview='+crypto.randomUUID(),{cache:'no-store'});
+    const path=metadata.weekly?'/.netlify/functions/kakao-weekly':'/kakao-daily/latest.jpg';
+    const response=await fetch(path+'?preview='+crypto.randomUUID(),{cache:'no-store'});
     if(!response.ok)throw Error('일반 링크 이미지를 읽지 못했습니다.');
-    const image=await response.blob();
-    const prefix=new TextDecoder().decode(await image.slice(0,2048).arrayBuffer());
-    if(!prefix.includes('HARMONY-KAKAO:'+today+':'+revisionStamp))throw Error('현재 설정의 일반 링크 이미지를 생성 중입니다. 완료 후 다시 눌러 주세요.');
+    if(metadata.weekly){
+      if(response.headers.get('X-Harmony-Kakao-Day')!==today||
+        response.headers.get('X-Harmony-Kakao-Revision')!==revisionStamp){
+        throw Error('일반 링크 이미지 설정이 바뀌었습니다. 새로고침 후 다시 눌러 주세요.');
+      }
+    }else{
+      const image=await response.blob();
+      const prefix=new TextDecoder().decode(await image.slice(0,2048).arrayBuffer());
+      if(!prefix.includes('HARMONY-KAKAO:'+today+':'+revisionStamp)){
+        throw Error('현재 설정의 일반 링크 이미지를 생성 중입니다. 완료 후 다시 눌러 주세요.');
+      }
+    }
     try{await navigator.clipboard.writeText(url.href);announce('일반 공유 링크를 복사했습니다.');}
     catch{announce(url.href);}
   }catch(error){announce(error.message);}
@@ -227,7 +219,7 @@ byId('copy-link').onclick=async()=>{
 };
 byId('save').onclick=async()=>{
   if(revision===null){announce('공용 설정을 불러온 뒤 저장할 수 있습니다.');return;}
-  if(saving||mediaPending||pendingFiles){announce('사진을 모두 읽은 뒤 저장해 주세요.');return;}
+  if(saving||weekly.pending()||pendingFiles){announce('사진을 모두 읽은 뒤 저장해 주세요.');return;}
   const savingVersion=editVersion;
   for(const key of directions){
     if(!safeURL(draft[key].imageLink)||!safeURL(draft[key].buttonLink)){
@@ -243,18 +235,14 @@ byId('save').onclick=async()=>{
   try{
     const currentRow=await readShared();
     if(currentRow.revision!==revision)throw Error('팀원이 먼저 변경했습니다. 새로고침해 최신값을 확인해 주세요.');
-    if(representative||linkDirty){
-      metadata=await saveLinkMedia(client,metadata,common,draft.horizontal,representative);
+    if(!metadata.weekly||weeklyDirty||linkDirty){
+      const kkomi=stockSettings(metadata.kkomi,common,draft.horizontal);
+      const next=await weekly.stage(client,kkomi,linkDirty);
+      metadata=await updateMetadata(client,{weekly:next,kkomi},metadata.updatedAt);
+      weekly.commit(next);
+      weeklyDirty=false;
       linkSaved=true;
       linkDirty=false;
-      linkRefreshPending=true;
-      if(representative){
-        common.representative=metadata.image;
-        settings.common.representative=metadata.image;
-        representative=null;
-        URL.revokeObjectURL(representativePreview);
-        representativePreview=null;
-      }
     }
     const {data,error}=await client.from(configTable).update({
       settings,revision:revision+1,updated_at:new Date().toISOString()
@@ -265,11 +253,7 @@ byId('save').onclick=async()=>{
     savedVersion=savingVersion;
     cardSaved=true;
     clearPrepared();
-    if(linkRefreshPending){
-      await refreshLinkMedia(client,metadata);
-      linkRefreshPending=false;
-      announce('설정 저장 완료 · 일반 링크 이미지 갱신 요청 접수');
-    }else announce('설정을 저장했습니다.');
+    announce('설정을 저장했습니다.');
   }catch(error){
     announce(cardSaved?'설정 저장 완료 · 일반 링크 갱신 요청 실패: '+error.message:
       (linkSaved?'일반 링크 설정만 저장됨 · 카드 저장 실패: ':'저장 실패 · ')+error.message);
@@ -365,7 +349,7 @@ async function artwork(data,direction,date,isCurrent=()=>true){
         top=below>=buttonBottom&&below-top<=top-above?below:above;
       }
     }
-    ctx.fillStyle=data.weekdayColors?(data.colors[index]||palette[index]):'#20395b';
+    ctx.fillStyle=data.weekdayColors?(data.colors?.every((color,i)=>color===legacyPalette[i]) && data.colors.length===legacyPalette.length ? palette[index] : data.colors?.[index]||palette[index]):'#20395b';
     ctx.fillRect(left,top,bandWidth,bandHeight);
     ctx.textAlign='center';
     ctx.textBaseline='middle';
@@ -386,7 +370,8 @@ async function snapshot(){
   const row=await readShared();
   const direction=row.settings.sending==='vertical'?'vertical':'horizontal';
   const data=cardData(direction,row.settings);
-  return {direction,data,revision:row.revision};
+  const latest=await readMetadata(client);
+  return {direction,data,revision:row.revision,metadata:latest};
 }
 shareButton.onclick=async()=>{
   if(location.origin!==new URL(home).origin && location.origin!=='http://localhost:18799'){
@@ -394,7 +379,7 @@ shareButton.onclick=async()=>{
     return;
   }
   try{
-    if(mediaPending||saving||pendingFiles||editVersion!==savedVersion)throw Error('변경한 설정을 먼저 저장해 주세요.');
+    if(weekly.pending()||saving||pendingFiles||editVersion!==savedVersion)throw Error('변경한 설정을 먼저 저장해 주세요.');
     if(!window.Kakao)throw Error('카카오 SDK에 연결할 수 없습니다.');
     if(!Kakao.isInitialized())Kakao.init('d2c20faf9ec933c0794fb9284bc10a24');
     if(prepared){
@@ -406,8 +391,12 @@ shareButton.onclick=async()=>{
     }
     shareButton.disabled=true;
     const version=shareVersion;
-    const {direction,data,revision:preparedRevision}=await snapshot();
+    const {direction,data,revision:preparedRevision,metadata:latest}=await snapshot();
     const date=new Date();
+    if(latest.weekly){
+      data.image=await weekly.outgoing(date,latest.weekly);
+      data.originalHasDate=false;
+    }
     const contentLink=linkFor(data.imageLink);
     const buttonLink=data.showButton?linkFor(data.buttonLink):null;
     if(!data.title.trim()||(data.showButton&&!data.button.trim()))throw Error('카드 제목과 표시할 버튼 문구를 입력하세요.');
@@ -427,7 +416,8 @@ shareButton.onclick=async()=>{
       title:data.title,imageUrl:url,imageWidth:result.width,imageHeight:result.height,link:contentLink,
       ...(data.showDescription&&data.description?{description:data.description}:{})
     },buttons:data.showButton?[{title:data.button,link:buttonLink}]:[]};
-    if((await snapshot()).revision!==preparedRevision||version!==shareVersion||kstDay(date)!==kstDay(new Date()))throw Error('저장 설정이 바뀌었습니다. 다시 준비해 주세요.');
+    const confirmed=await snapshot();
+    if(confirmed.revision!==preparedRevision||confirmed.metadata.updatedAt!==latest.updatedAt||version!==shareVersion||kstDay(date)!==kstDay(new Date()))throw Error('저장 설정이 바뀌었습니다. 다시 준비해 주세요.');
     prepared={request,day:kstDay(date)};
     shareButton.textContent='나와의 채팅으로 공유';
     announce((direction==='vertical'?'세로형':'가로형')+' 공유 준비 완료. 버튼을 한 번 더 눌러 공유창을 여세요.');
@@ -441,7 +431,7 @@ setInterval(()=>{
     decodedImages.delete(localImage('vertical'));
     render();
   }
-},60000);
+},1000);
 (async()=>{
   const fields=[...document.querySelectorAll('input,select,button')];
   fields.forEach(field=>{field.disabled=true;});
@@ -451,6 +441,7 @@ setInterval(()=>{
     const row=await readShared();
     const saved=row.settings;
     metadata=await readMetadata(client);
+    weekly.init(metadata);
     revision=row.revision;
     storedSettings=saved;
     common=commonFrom(saved,metadata);
