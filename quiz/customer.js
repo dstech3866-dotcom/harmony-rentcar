@@ -134,7 +134,7 @@ $('reveal').addEventListener('click',async()=>{
       }
       if(key==='prices'){
         link.textContent='오늘의 중고차 최저가';
-        link.href='/lowest/?view=used-rent';
+        link.href='/lowest/?view=used-all';
       }
       return link;
     }));
