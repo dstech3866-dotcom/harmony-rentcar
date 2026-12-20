@@ -16,7 +16,7 @@ export function dateOverlay(now,weekdayColors){
     return path?`<path d="${path}" transform="translate(${start} 598) scale(${scale} -${scale})" fill="${i<label.length?'#fff':'#ffe600'}"/>`:'';
   }).join('');
   const fill=weekdayColors?weekdayDateColor(now):'#0a1a38';
-  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect x="218" y="542" width="764" height="78" rx="35" fill="${fill}"/>${paths}</svg>`);
+  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect x="10" y="542" width="1180" height="78" rx="22" fill="${fill}"/>${paths}</svg>`);
 }
 
 export async function weeklyImage(request,{now=new Date(),fetcher=fetch}={}){
@@ -30,7 +30,23 @@ export async function weeklyImage(request,{now=new Date(),fetcher=fetch}={}){
     if(!validWeeklyKey(key))return new Response(null,{status:404,headers:noCache});
     const source=await read(key);
     if(!source.ok)throw Error('artwork unavailable');
-    const file=await sharp(Buffer.from(await source.arrayBuffer()),{limitInputPixels:1000000})
+    let frame=Buffer.from(await source.arrayBuffer());
+    // Previously saved frames have a white margin around the 1017px artwork.
+    // Widen only legacy frames with confirmed blank side columns; keep new frames intact.
+    if(!kkomi?.visible){
+      const {data,info}=await sharp(frame,{limitInputPixels:1000000}).removeAlpha().raw().toBuffer({resolveWithObject:true});
+      if(info.width===1200&&info.height===630&&info.channels===3){
+        const blank=x=>{for(let y=0;y<534;y+=2){const i=(y*1200+x)*3;if(Math.min(data[i],data[i+1],data[i+2])<240)return false;}return true;};
+        let left=0,right=0;
+        while(left<92&&blank(left))left++;
+        while(right<92&&blank(1199-right))right++;
+        if(left>=85&&right>=85){
+          const art=await sharp(frame).extract({left:91,top:0,width:1017,height:534}).resize(1180,534,{fit:'fill'}).toBuffer();
+          frame=await sharp({create:{width:1200,height:630,channels:3,background:'#fff'}}).composite([{input:art,left:10,top:0}]).png().toBuffer();
+        }
+      }
+    }
+    const file=await sharp(frame,{limitInputPixels:1000000})
       .composite([{input:dateOverlay(now,kkomi?.weekdayColors)}]).jpeg({quality:92}).toBuffer();
     return new Response(request.method==='HEAD'?null:file,{headers:{...noCache,'Content-Type':'image/jpeg',
       'X-Harmony-Kakao-Day':dateParts(now).iso,
