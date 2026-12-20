@@ -4,13 +4,157 @@ const KEY='sb_publishable_OFGuCgOffh-ofXnDu80eAA_9Z1wQclO';
 const BUCKET='gallery', PREFIX='harmony-campaign-', RECORD_PREFIX='harmony-campaign-record-';
 const $=id=>document.getElementById(id);
 const dirs={used:'/cars/',new:'/newcars/',newlease:'/newlease/',usedlease:'/usedlease/',used612:'/used612/'};
+// Verified year-end records shipped with this release. Newer administrator saves override these records.
+const releaseCampaigns = [
+ {
+  "type": "campaign",
+  "id": "december-2026-new-rental-sale",
+  "title": "12월 신차 특별 SALE",
+  "description": "카드 형식: 신차렌트\n이미지 보기: 숨김\n표시 순서: 1\n요약 문구: 48개월 계약 기준\n강조 문구: 보증금 50만원부터",
+  "kind": "new",
+  "model": "",
+  "year": "",
+  "start": "2026-12-21",
+  "end": "2026-12-31",
+  "buttons": [
+   {
+    "label": "신차 재고 확인",
+    "kind": "new",
+    "model": "아반떼",
+    "year": "",
+    "note": "표시명: 아반떼 2026·2027년형; 보증금 50만원; 월 570,000원부터"
+   },
+   {
+    "label": "신차 재고 확인",
+    "kind": "new",
+    "model": "투싼",
+    "year": "2027",
+    "note": "보증금 100만원; 월 766,000원부터"
+   },
+   {
+    "label": "신차 재고 확인",
+    "kind": "new",
+    "model": "EV3",
+    "year": "",
+    "note": "보증금 120만원; 월 912,000원부터"
+   },
+   {
+    "label": "신차 재고 확인",
+    "kind": "new",
+    "model": "EV4",
+    "year": "",
+    "note": "보증금 150만원; 월 936,000원"
+   }
+  ],
+  "cardColors": {
+   "bannerBackground": "#e4f1ff",
+   "bannerBorder": "#bdd6f1",
+   "newBackground": "#f7fbff",
+   "buttonBackground": "#12529b",
+   "buttonText": "#ffffff",
+   "tileBorder": "#bdd6f1"
+  },
+  "enabled": true,
+  "imagePath": "",
+  "updatedAt": "2026-12-20T15:05:27.493Z"
+ },
+ {
+  "type": "campaign",
+  "id": "20261130134615133-59ce3c33",
+  "title": "12월 재렌트 특별 SALE",
+  "description": "카드 형식: 중고렌트\n이미지 보기: 숨김\n표시 순서: 2\n요약 문구: 차량별 계약기간 상이\n강조 문구: 보증금 50만원부터!\n보조 강조 문구: 월 렌트료 448,000원부터",
+  "kind": "used",
+  "model": "",
+  "year": "",
+  "start": "2026-12-21",
+  "end": "2026-12-31",
+  "buttons": [
+   {
+    "label": "중고차 재고 확인",
+    "kind": "used",
+    "model": "캐스퍼",
+    "year": "",
+    "note": "보증금 50만원; 월 448,000원부터; 계약 42개월"
+   },
+   {
+    "label": "중고차 재고 확인",
+    "kind": "used",
+    "model": "모닝",
+    "year": "",
+    "note": "보증금 50만원; 월 472,000원부터; 계약 48개월"
+   },
+   {
+    "label": "중고차 재고 확인",
+    "kind": "used",
+    "model": "쏘나타",
+    "year": "",
+    "note": "보증금 70만원; 월 485,000원부터; 계약 39개월"
+   },
+   {
+    "label": "중고차 재고 확인",
+    "kind": "used",
+    "model": "아반떼",
+    "year": "",
+    "note": "보증금 50만원; 월 500,000원부터; 계약 48개월"
+   },
+   {
+    "label": "중고차 재고 확인",
+    "kind": "used",
+    "model": "레이",
+    "year": "",
+    "note": "보증금 50만원; 월 503,000원부터; 계약 48개월"
+   },
+   {
+    "label": "중고차 재고 확인",
+    "kind": "used",
+    "model": "셀토스",
+    "year": "",
+    "note": "보증금 70만원; 월 581,000원부터; 계약 48개월"
+   },
+   {
+    "label": "중고차 재고 확인",
+    "kind": "used",
+    "model": "카니발",
+    "year": "",
+    "note": "보증금 200만원; 월 602,000원부터; 계약 48개월"
+   },
+   {
+    "label": "중고차 재고 확인",
+    "kind": "used",
+    "model": "K5",
+    "year": "",
+    "note": "보증금 70만원; 월 603,000원부터; 계약 48개월"
+   },
+   {
+    "label": "중고차 재고 확인",
+    "kind": "used",
+    "model": "스포티지",
+    "year": "",
+    "note": "보증금 100만원; 월 658,000원부터; 계약 48개월"
+   }
+  ],
+  "cardColors": {
+   "bannerBackground": "#F4E1E6",
+   "bannerBorder": "#DAB5C0",
+   "newBackground": "#fffaf1",
+   "buttonBackground": "#68162E",
+   "buttonText": "#FFFFFF",
+   "tileBorder": "#E5C9D1",
+   "title": "#84223E",
+   "rent": "#84223E"
+  },
+  "enabled": true,
+  "imagePath": "harmony-campaign-20261130134614613-69081cd1.png",
+  "updatedAt": "2026-12-20T15:05:27.493Z"
+ }
+];
 let client=null,records=[],editingId=null;
 async function getClient(){if(client)return client;const mod=await import('/admin/production-storage.js');client=window.__harmonySharedClient?window.__harmonySharedClient(mod,SUPABASE_BASE_URL,KEY):mod.createClient(SUPABASE_BASE_URL,KEY);return client}
 async function authorized(){const c=await getClient();const {data,error}=await c.auth.getSession();if(error)throw error;if(!data.session)throw Error('관리자 로그인이 필요합니다.');return c}
 function todayKST(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
 function active(p){const t=todayKST();return p.enabled!==false&&!p.deleted&&(!p.start||t>=p.start)&&(!p.end||t<=p.end)}
 function imageUrl(path){return SUPABASE_BASE_URL+'/storage/v1/object/public/'+BUCKET+'/'+path.split('/').map(encodeURIComponent).join('/')}
-function linkFor(p){const base=dirs[p.kind]||dirs.used;const q=new URLSearchParams();if(p.model)q.set('promo',p.model);if(p.year)q.set('year',p.year);return base+(q.toString()?'?'+q.toString():'')}
+function linkFor(p, exactModel=false){const base=dirs[p.kind]||dirs.used;const q=new URLSearchParams();if(p.model)q.set('promo',p.model);if(p.year)q.set('year',p.year);if(exactModel&&p.model&&(p.kind==='new'||p.kind==='used'))q.set('match','model');return base+(q.toString()?'?'+q.toString():'')}
 function status(msg){if($('campaignStatus'))$('campaignStatus').textContent=msg}
 function stamp(){return new Date().toISOString().replace(/[-:.TZ]/g,'')+'-'+crypto.randomUUID().slice(0,8)}
 async function listObjects(){
@@ -55,17 +199,13 @@ async function fetchRecords(){
  const failures=responses.filter(x=>x?.__readError);
  if(failures.length)throw Error('프로모션 파일 '+failures.length+'건 읽기 실패. '+failures[0].__readError);
  const map=new Map();
- for(const p of responses.filter(x=>x&&x.type==='campaign'&&x.id).sort((a,b)=>String(a.updatedAt||'').localeCompare(String(b.updatedAt||''))))map.set(p.id,p);
+ for(const p of [...releaseCampaigns,...responses].filter(x=>x&&x.type==='campaign'&&x.id).sort((a,b)=>String(a.updatedAt||'').localeCompare(String(b.updatedAt||''))))map.set(p.id,p);
  return [...map.values()].filter(x=>!x.deleted).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
 }
 const KIND_NAMES={used:'중고렌트',new:'신차렌트',newlease:'신차리스',usedlease:'중고리스',used612:'6·12개월'};
 function parseButtons(text){const kindMap={'중고렌트':'used','신차렌트':'new','신차리스':'newlease','중고리스':'usedlease','6·12개월':'used612','6·12개월렌트':'used612'};return text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map((line,i)=>{const parts=line.split('|').map(x=>x.trim());if(parts.length<3||!parts[0]||!parts[2])throw Error((i+1)+'번째 버튼: 버튼명 | 상품 | 차종 순서로 입력하세요.');const kind=kindMap[parts[1]]|| (dirs[parts[1]]?parts[1]:null);if(!kind)throw Error((i+1)+'번째 버튼: 상품을 신차렌트/중고렌트/신차리스/중고리스/6·12개월 중에서 선택하세요.');return {label:parts[0],kind,model:parts[2],year:parts[3]||'',note:parts.slice(4).join(' | ')}})}
 function buttonsText(p){return (p.buttons||[]).map(b=>[b.label,KIND_NAMES[b.kind]||b.kind,b.model,b.year||'',b.note||''].join(' | ')).join('\n')}
 function button(text,action,secondary=true){const b=document.createElement('button');b.type='button';b.className='btn'+(secondary?' secondary':'');b.textContent=text;b.onclick=action;return b}
-// The original Black Friday banner is the canonical view: it already includes all six
-// vehicle links and is controlled by the dedicated Black Friday admin buttons.
-// Do not render a second, legacy record-only card (which may have zero buttons).
-function isBlackFridayCampaign(p){return /블랙프라이데이|black\s*friday/i.test(p.title||'')}
 const colorFields = {
  title: '제목 글자색',
  emphasis: '보증금·할인 강조색',
@@ -100,14 +240,15 @@ function readCardColors() {
 }
 
 function cardSettings(description = '') {
- const settings = { layout: '', order: Infinity, emphasis: '', summary: '', description: '', showImage: false };
+ const settings = { layout: '', order: Infinity, emphasis: '', secondaryEmphasis: '', summary: '', description: '', showImage: false };
  const notes = [];
  for (const line of description.split(/\r?\n/)) {
   const [key, ...rest] = line.split(':');
   const value = rest.join(':').trim();
-  if (key === '카드 형식' && ['아반떼', '중고렌트'].includes(value)) settings.layout = value;
+  if (key === '카드 형식' && ['아반떼', '신차렌트', '중고렌트'].includes(value)) settings.layout = value;
   else if (key === '표시 순서' && /^\d+$/.test(value)) settings.order = Number(value);
   else if (key === '강조 문구') settings.emphasis = value;
+  else if (key === '보조 강조 문구') settings.secondaryEmphasis = value;
   else if (key === '요약 문구') settings.summary = value;
   else if (key === '이미지 보기' && ['표시', '숨김'].includes(value)) settings.showImage = value === '표시';
   else notes.push(line);
@@ -117,7 +258,7 @@ function cardSettings(description = '') {
 }
 
 function renderPriceCards(card, promotion, settings) {
- card.classList.add('campaign-price-card', settings.layout === '아반떼' ? 'campaign-price-avante' : 'campaign-price-used');
+ card.classList.add('campaign-price-card', settings.layout === '아반떼' ? 'campaign-price-avante' : settings.layout === '신차렌트' ? 'campaign-price-new-only' : 'campaign-price-used');
  for (const key of Object.keys(colorFields)) {
   const value = promotion.cardColors?.[key];
   if (hexColor.test(value)) card.style.setProperty('--campaign-' + key, value);
@@ -131,6 +272,7 @@ function renderPriceCards(card, promotion, settings) {
  };
  appendText(card, 'h3', '', promotion.title || '프로모션');
  if (settings.emphasis) appendText(card, 'p', 'campaign-price-emphasis', settings.emphasis);
+ if (settings.secondaryEmphasis) appendText(card, 'p', 'campaign-price-emphasis', settings.secondaryEmphasis);
  if (settings.summary) appendText(card, 'p', 'campaign-price-summary', settings.summary);
  const grid = document.createElement('div');
  grid.className = 'campaign-price-grid';
@@ -148,17 +290,20 @@ function renderPriceCards(card, promotion, settings) {
    if (price.length && /^\d{4}(?:·\d{4})?년형$/.test(year.trim())) {
     appendText(tile, 'span', 'campaign-price-year', year.trim());
     appendText(tile, 'strong', '', price.join(':').trim());
-   } else appendText(tile, 'strong', '', part);
+   } else if (part.startsWith('월 ')) appendText(tile, 'strong', '', part);
+   else if (/^(보증금 |계약 |가격 확인 중|게시 재고 없음|운영 조건 확인 필요)/.test(part)) appendText(tile, 'span', 'campaign-price-year', part);
+   else appendText(tile, 'strong', '', part);
   }
   const link = appendText(tile, 'a', 'campaign-price-link', entry.label + ' →');
-  link.href = linkFor(entry);
-  if (settings.layout === '중고렌트') link.setAttribute('aria-label', (heading || entry.model) + ' ' + entry.label);
+  link.href = linkFor(entry, settings.layout !== '아반떼');
+  if (settings.layout !== '아반떼') link.setAttribute('aria-label', (heading || entry.model) + ' ' + entry.label);
   grid.append(tile);
  }
  card.append(grid);
- if (settings.layout === '중고렌트') {
-  const link = appendText(card, 'a', 'campaign-price-all', '전체 중고렌트 재고 확인 →');
-  link.href = dirs.used;
+ if (settings.layout !== '아반떼') {
+  const isNew = settings.layout === '신차렌트';
+  const link = appendText(card, 'a', 'campaign-price-all', isNew ? '전체 신차 재고 확인 →' : '전체 중고렌트 재고 확인 →');
+  link.href = isNew ? dirs.new : dirs.used;
  }
  if (settings.description) appendText(card, 'p', 'campaign-price-summary', settings.description);
  if (settings.showImage && promotion.imagePath) {
@@ -174,7 +319,8 @@ function renderPriceCards(card, promotion, settings) {
 }
 
 function render(items){const area=$('campaignDisplay');if(!area)return;area.replaceChildren();
- const visible = items.filter(p => active(p) && !isBlackFridayCampaign(p))
+ const campaignIds = area.dataset.homeCampaigns?.split(/\s+/);
+ const visible = items.filter(p => active(p) && (!campaignIds || campaignIds.includes(p.id)))
   .map(p => ({ promotion: p, settings: cardSettings(p.description) }))
   .sort((a, b) => {
    const orderA = a.settings.layout ? a.settings.order : Infinity;
@@ -189,16 +335,12 @@ function render(items){const area=$('campaignDisplay');if(!area)return;area.repl
   continue;
  }
  if(p.imagePath){const img=document.createElement('img');img.alt=p.title||'프로모션 이미지';img.loading='lazy';
-  // Storage objects may have been removed or renamed. Keep the published Black Friday campaign visible.
-  const isBlackFriday=/블랙프라이데이|black\s*friday/i.test(p.title||'');
-  const fallback='/black-friday-promo.png';
-  if(isBlackFriday){img.onerror=()=>{if(!img.src.endsWith(fallback)){img.onerror=null;img.src=fallback;}};}
   img.src=imageUrl(p.imagePath);if(!p.buttons?.length){const a=document.createElement('a');a.href=linkFor(p);a.append(img);card.append(a)}else{card.append(img)}}
  const info=document.createElement('div');info.className='campaign-info';const h=document.createElement('h3');h.textContent=p.title||'프로모션';info.append(h);if(p.description){const desc=document.createElement('p');desc.textContent=p.description;info.append(desc)}
  if(p.buttons?.length){const grid=document.createElement('div');grid.className='campaign-car-links';for(const b of p.buttons){const box=document.createElement('div');box.className='campaign-car-box';const heading=document.createElement('strong');heading.textContent=(b.model||b.label.replace(' 보기',''))+(b.year?' '+b.year+'년형':'');box.append(heading);if(b.note){const note=document.createElement('p');note.className='campaign-car-note';note.textContent=b.note;box.append(note)}const a=document.createElement('a');a.href=linkFor(b);a.textContent=b.label+' →';box.append(a);grid.append(box)}info.append(grid)}else{const a=document.createElement('a');a.className='btn';a.href=linkFor(p);a.textContent=(p.model||'해당')+' 가격표 보기 →';info.append(a)}card.append(info);area.append(card)
  }area.hidden=!area.children.length;
  const list=$('campaignAdminList');if(!list)return;list.replaceChildren();if(!items.length){const empty=document.createElement('p');empty.textContent='통합 관리자에 등록된 프로모션이 없습니다. 아래 입력란에서 새로 등록하세요.';list.append(empty)}
- for(const p of items){const item=document.createElement('div');item.className='campaign-admin-item';const title=document.createElement('strong');title.textContent=p.title;item.append(title);const state=document.createElement('span');state.textContent=(p.enabled===false?'숨김':active(p)?'게시 중':'게시기간 외')+' · '+(p.start||'시작일 없음')+' ~ '+(p.end||'종료일 없음')+' · 차량 버튼 '+(p.buttons?.length||0)+'개'+(isBlackFridayCampaign(p)?' · 홈페이지 블랙프라이데이 전용 관리 버튼 사용':'');item.append(state);if(!isBlackFridayCampaign(p)){item.append(button('수정',()=>edit(p)));item.append(button(p.enabled===false?'다시 표시':'숨기기',()=>toggle(p,p.enabled===false)));item.append(button('삭제',()=>remove(p)))}else{const help=document.createElement('span');help.textContent='블랙프라이데이 표시·숨기기는 위의 전용 관리 메뉴에서 변경하세요.';item.append(help)}list.append(item)}
+ for(const p of items){const item=document.createElement('div');item.className='campaign-admin-item';const title=document.createElement('strong');title.textContent=p.title;item.append(title);const state=document.createElement('span');state.textContent=(p.enabled===false?'숨김':active(p)?'게시 중':'게시기간 외')+' · '+(p.start||'시작일 없음')+' ~ '+(p.end||'종료일 없음')+' · 차량 버튼 '+(p.buttons?.length||0)+'개' ;item.append(state);item.append(button('수정',()=>edit(p)));item.append(button(p.enabled===false?'다시 표시':'숨기기',()=>toggle(p,p.enabled===false)));item.append(button('삭제',()=>remove(p)));list.append(item)}
 }
 async function reload(){
  try{records=await fetchRecords();render(records);status('등록된 통합 프로모션 '+records.length+'건 · 변경 사항은 고객 홈페이지에도 반영됩니다.');return true}
@@ -241,16 +383,14 @@ function edit(p){
  title.scrollIntoView({block:'center'});
 }
 function reset(){editingId=null;fillCardColors();for(const id of ['campaignTitle','campaignDescription','campaignModel','campaignYear','campaignStart','campaignEnd','campaignImage','campaignButtons'])$(id).value='';$('campaignKind').value='used';$('campaignSave').textContent='새 프로모션 등록'}
-const QUICK_MODELS=['아반떼','쏘나타','그랜저','팰리세이드','GV70','GV80'];
 function autoButtons(filename){
  const lower=filename.toLowerCase();
- if(/블랙|black|friday|프라이데이/.test(lower))return QUICK_MODELS.map(model=>({label:model+' 차량 보기',kind:'used',model,year:'',note:''}));
  const models=['아반떼','쏘나타','그랜저','팰리세이드','GV70','GV80','레이','모닝','K3','K5','K8','K9','셀토스','스포티지','쏘렌토','카니발','투싼','싼타페','코나','스타리아','포터'];
  const found=models.filter(model=>lower.includes(model.toLowerCase()));
  if(found.length)return found.map(model=>({label:model+' 차량 보기',kind:'used',model,year:'',note:''}));
  return [{label:'중고렌트 가격표 보기',kind:'used',model:'',year:'',note:''},{label:'신차렌트 가격표 보기',kind:'new',model:'',year:'',note:''}];
 }
-function quickTitle(name){const base=name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim();return /블랙|black|friday|프라이데이/i.test(base)?'블랙프라이데이 중고렌트 특별 프로모션':(base||'새 특별 프로모션')}
+function quickTitle(name){const base=name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim();return base||'새 특별 프로모션'}
 const quickFile=$('campaignQuickImage'),quickSave=$('campaignQuickSave'),quickStatus=$('campaignQuickStatus');
 if(quickSave)quickSave.onclick=async()=>{
  const file=quickFile?.files?.[0];if(!file){quickStatus.textContent='먼저 홍보 이미지를 선택하세요.';return}

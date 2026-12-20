@@ -1,8 +1,8 @@
 import {createClient} from './production-storage.js';
 const panels={
- inventory:['inventoryAdmin','contentAdmin'],short:['shortAdmin'],campaign:['campaignManager','avantePromoAdmin','promoAdmin'],
+ inventory:['inventoryAdmin','contentAdmin'],short:['shortAdmin'],campaign:['campaignManager','avantePromoAdmin'],
  common:['hBannerAdmin'],targets:['hPromoSelector'],avante:['avantePromoAdmin'],
- friday:['promoAdmin'],kakao:['hColorPanel'],deposit:['adminPanel'],age:['adminPanel']
+ kakao:['hColorPanel'],deposit:['adminPanel'],age:['adminPanel']
 };
 const name=new URLSearchParams(location.search).get('integratedPanel');
 if(panels[name]){
@@ -34,7 +34,7 @@ if(panels[name]){
  }
  if(name==='campaign'){
   const campaign=document.getElementById('campaignManager');
-  for(const [id,label] of [['avantePromoAdmin','아반떼 기존 배너'],['promoAdmin','블랙프라이데이 기존 배너']]){
+  for(const [id,label] of [['avantePromoAdmin','아반떼 기존 배너']]){
    const panel=document.getElementById(id);
    if(!campaign||!panel)continue;
    const group=document.createElement('details');
