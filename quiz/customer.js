@@ -132,6 +132,10 @@ $('reveal').addEventListener('click',async()=>{
         link.textContent='오늘의 신차 최저가';
         link.href='/lowest/?view=new-rent';
       }
+      if(key==='prices'){
+        link.textContent='오늘의 중고차 최저가';
+        link.href='/lowest/?view=used-rent';
+      }
       return link;
     }));
     $('result').hidden=false;
