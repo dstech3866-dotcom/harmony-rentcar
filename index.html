@@ -108,6 +108,12 @@ body:not(.h-admin-mode) .promo-admin {display:none!important}
 .harmony-price-short:hover,.harmony-price-short:focus-visible{background:#c9dffa;transform:translateY(-2px);outline:2px solid #397ac1;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.harmony-price-primary,.harmony-price-links a,.harmony-price-short{transition:none!important;transform:none!important}}
 </style>
+<style id="harmonyLowestSplitStyle">
+.harmony-lowest-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.harmony-lowest-split a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:17px 5px;border-radius:10px;color:#fff!important;text-decoration:none;font-weight:800;line-height:1.35;min-width:0;box-shadow:0 4px 10px #0003}
+.harmony-lowest-split a:first-child{background:#164fa0}.harmony-lowest-split a:last-child{background:#922344}
+.harmony-lowest-split strong{font-size:clamp(16px,2.6vw,28px);word-break:keep-all}.harmony-lowest-split span{font-size:clamp(12px,1.6vw,17px)}.harmony-lowest-split a:hover,.harmony-lowest-split a:focus-visible{filter:brightness(1.12);outline:2px solid #fff}
+</style>
 <style id="harmonyBPromoStyle">
 .harmony-b-promo{background:linear-gradient(125deg,#142c32,#234541);border-radius:14px;padding:27px 10px 17px;text-align:center;font-family:Pretendard,"Malgun Gothic",sans-serif}
 .harmony-b-promo .harmony-price-kicker{font-size:clamp(14px,2.2vw,23px);font-weight:800;color:#fff;letter-spacing:0}
@@ -127,6 +133,7 @@ body:not(.h-admin-mode) .promo-admin {display:none!important}
 <div class="harmony-price-kicker">신용 · 소득 · 직업 <span class="harmony-b-separator">│</span> <span class="harmony-b-gold">보증금 · 월 렌트료</span></div>
 <h2 class="harmony-price-title"><span class="harmony-b-main">고객 조건 때문에</span><span class="harmony-b-contract">소중한 계약을 <span class="harmony-b-red">놓치지 마세요!</span></span></h2>
 <p class="harmony-price-desc">고객에게 맞는 조건, 하모니에서 찾아보세요.</p>
+<div class="harmony-lowest-split"><a href="/lowest/?view=new-rent"><strong>오늘의 신차 최저가</strong><span>신차렌트 전용</span><span>바로가기 →</span></a><a href="/lowest/?view=used-all"><strong>오늘의 중고차 최저가</strong><span>중고렌트 · 중고리스</span><span>바로가기 →</span></a></div>
 <a class="harmony-price-primary" href="lowest/index.html">렌트·리스 <strong>통합 최저가</strong> 확인하기 →</a>
 </div>
 <nav class="harmony-price-links" aria-label="차량별 가격표"><a href="newcars/index.html">신차렌트</a><a href="cars/index.html">중고렌트</a><a href="newlease/index.html">신차리스</a><a href="usedlease/index.html">중고리스</a></nav>
