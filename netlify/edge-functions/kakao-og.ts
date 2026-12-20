@@ -60,7 +60,7 @@ export default async (_request: Request, context: any) => {
         if (validWeeklyKey(metadata.weekly?.frames?.[activeSlot(metadata.weekly, now)])) {
           const daily = new URL('/.netlify/functions/kakao-weekly', shareUrl.origin);
           const revision = String(metadata.updatedAt || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 60);
-          const dailyRevision = kstDate() + '-' + revision;
+          const dailyRevision = kstDate() + '-' + revision + '-wide2';
           daily.searchParams.set('revision', dailyRevision);
           imageUrl = daily.href;
           const canonical = new URL('/', shareUrl.origin);
