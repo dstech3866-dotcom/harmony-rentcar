@@ -299,6 +299,10 @@ async function load(){
 }
 
 document.querySelectorAll('#vcFilters button').forEach(b=>b.onclick=()=>{vcFilter=b.dataset.vc;draw()});
+if(new URLSearchParams(location.search).get('view')==='new-rent'){
+ document.querySelector('#productFilter').value='rent';
+ document.querySelector('#vehicleCondition').value='new';
+}
 document.querySelector('#q').oninput=draw;document.querySelector('#filter').onchange=draw;document.querySelector('#productFilter').onchange=()=>{document.querySelector('#filter').value='';draw()};document.querySelector('#vehicleCondition').onchange=()=>{document.querySelector('#filter').value='';draw()};document.querySelector('#refresh').onclick=load;
 document.querySelector('#manage').onclick=()=>{const el=document.querySelector('#upload');el.style.display=el.style.display==='block'?'none':'block'};
 document.querySelector('#reset').onclick=()=>{document.querySelectorAll('input[type=file]').forEach(x=>x.value='');load()};
