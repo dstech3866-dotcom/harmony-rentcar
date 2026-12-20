@@ -41,10 +41,13 @@ export async function composeBanner(canvas,sourceUrl,kkomi={},dateTime=new Date(
    const photo=await load(kkomi.photo||'/kakao-kkomi/portrait.webp');
    const [w,h]=contain(photo.naturalWidth,photo.naturalHeight,width,522-y),px=x+(width-w)/2;
    ctx.save();ctx.beginPath();ctx.roundRect(px,y,w,h,20);ctx.clip();ctx.drawImage(photo,px,y,w,h);ctx.restore();
-  }else ctx.drawImage(cropped,(1200-1017)/2,0);
+  }else{
+   // Expand the existing banner horizontally without cropping its text or vehicle.
+   ctx.drawImage(cropped,10,0,1180,534);
+  }
   if(!drawDate)return;
   ctx.fillStyle=kkomi.weekdayColors?weekdayDateColor(dateTime):'#0a1a38';
-  ctx.beginPath();ctx.roundRect(218,542,764,78,35);ctx.fill();
+  ctx.beginPath();ctx.roundRect(10,542,1180,78,22);ctx.fill();
   ctx.font='bold 46px "Malgun Gothic","Noto Sans CJK KR",sans-serif';
   ctx.textBaseline='middle';
   const date=get('year')+'년 '+get('month')+'월 '+get('day')+'일 ';
