@@ -127,7 +127,15 @@ $('reveal').addEventListener('click',async()=>{
       const link=document.createElement('a');
       link.textContent=label;
       link.href=safeLink(quiz.links?.[key],fallback);
-      if(key==='promotion')link.className='quiz-promotion-link';
+      if(key==='promotion'){
+        link.className='quiz-promotion-link';
+        link.href='/#campaignDisplay';
+        link.addEventListener('click',event=>{
+          const area=document.getElementById('campaignDisplay');
+          const card=area&&Array.from(area.querySelectorAll('.campaign-card')).find(card=>['아반떼','투싼','EV3','EV4'].every(model=>card.textContent.toUpperCase().includes(model)));
+          if(card){event.preventDefault();card.scrollIntoView({block:'start',behavior:'smooth'});}
+        });
+      }
       return link;
     }));
     $('result').hidden=false;
