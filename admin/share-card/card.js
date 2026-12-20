@@ -194,7 +194,7 @@ byId('copy-link').onclick=async()=>{
   const today=kstDay(new Date());
   const revisionStamp=String(metadata.updatedAt||'').replace(/[^A-Za-z0-9]/g,'').slice(0,60);
   const url=new URL(home);
-  url.searchParams.set('kakao',[today,revisionStamp,Date.now()].join('-'));
+  url.searchParams.set('kakao',[today,revisionStamp,'wide2',Date.now()].join('-'));
   button.disabled=true;
   try{
     const path=metadata.weekly?'/.netlify/functions/kakao-weekly':'/kakao-daily/latest.jpg';
