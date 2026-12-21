@@ -9,7 +9,7 @@ export function dateOverlay(now,weekdayColors,top=542,height=78){
   const scale=.046;
   // Center the glyph artwork vertically in the selected date band.
   // Font paths span y=-83..838; account for the shorter 63px strip.
-  const glyphHeight=755*scale;
+  const glyphHeight=921*scale;
   const baseline=top+Math.round((height-glyphHeight)/2+838*scale);
   const textWidth=[...label+weekday].reduce((width,c)=>width+glyphs[c][0]*scale,0);
   let x=600-textWidth/2;
