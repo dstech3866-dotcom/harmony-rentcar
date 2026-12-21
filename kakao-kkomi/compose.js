@@ -14,9 +14,9 @@ export async function composeBanner(canvas,sourceUrl,kkomi={},dateTime=new Date(
   const weekday=get('weekday');
   const art=document.createElement('canvas');art.width=1200;art.height=534;
   const a=art.getContext('2d',{willReadFrequently:true});
-  const cover=Math.max(1200/source.naturalWidth,534/source.naturalHeight);
-  const sw=source.naturalWidth*cover,sh=source.naturalHeight*cover;
-  a.fillStyle='#fff';a.fillRect(0,0,1200,534);
+  const scale=Math.min(1200/source.naturalWidth,534/source.naturalHeight);
+  const sw=source.naturalWidth*scale,sh=source.naturalHeight*scale;
+  a.fillStyle=kkomi.visible?'#fff':'#0a1a38';a.fillRect(0,0,1200,534);
   a.drawImage(source,(1200-sw)/2,(534-sh)/2,sw,sh);
   let cropped=art;
   if(kkomi.visible){
@@ -43,7 +43,6 @@ export async function composeBanner(canvas,sourceUrl,kkomi={},dateTime=new Date(
    const [w,h]=contain(photo.naturalWidth,photo.naturalHeight,width,522-y),px=x+(width-w)/2;
    ctx.save();ctx.beginPath();ctx.roundRect(px,y,w,h,20);ctx.clip();ctx.drawImage(photo,px,y,w,h);ctx.restore();
   }else{
-   // Expand the existing banner horizontally without cropping its text or vehicle.
    ctx.drawImage(cropped,0,0,1200,534);
   }
   if(!drawDate)return;

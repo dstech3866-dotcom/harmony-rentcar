@@ -50,7 +50,9 @@ export default async (_request: Request, context: any) => {
     return new Response(html, { status: 425, headers });
   }
 
-  if (!shareCard) {
+  if (!shareCard && !shareUrl.searchParams.has('kakao')) {
+    imageUrl = new URL('/kakao-kkomi/harmony-kakao-og-20261221.png', shareUrl.origin).href;
+  } else if (!shareCard) {
     try {
       const settings = await fetch(BASE + 'inventory/kakao-preview.json?revision=' + crypto.randomUUID(),
         { signal: AbortSignal.timeout(2000) });
