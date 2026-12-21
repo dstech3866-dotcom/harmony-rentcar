@@ -14,7 +14,8 @@ export async function composeBanner(canvas,sourceUrl,kkomi={},dateTime=new Date(
   const weekday=get('weekday');
   const art=document.createElement('canvas');art.width=1200;art.height=534;
   const a=art.getContext('2d',{willReadFrequently:true});
-  const [sw,sh]=contain(source.naturalWidth,source.naturalHeight,1200,534);
+  const cover=Math.max(1200/source.naturalWidth,534/source.naturalHeight);
+  const sw=source.naturalWidth*cover,sh=source.naturalHeight*cover;
   a.fillStyle='#fff';a.fillRect(0,0,1200,534);
   a.drawImage(source,(1200-sw)/2,(534-sh)/2,sw,sh);
   let cropped=art;
