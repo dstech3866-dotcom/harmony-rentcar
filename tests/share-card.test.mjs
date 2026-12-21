@@ -268,6 +268,12 @@ test('request-time KST rollover and OG JPEG generation',async()=>{
     const bytes=Buffer.from(await response.arrayBuffer());
     const {width,height}=await sharp(bytes).metadata();
     assert.deepEqual([width,height],[1200,630]);
+    const {data,info}=await sharp(bytes).removeAlpha().raw().toBuffer({resolveWithObject:true});
+    const pixel=(x,y)=>[...data.subarray((y*info.width+x)*info.channels,(y*info.width+x)*info.channels+3)];
+    // The real Kakao OG output must paint the date strip edge-to-edge, not leave
+    // the previous 10px white gutters visible at either side.
+    assert.deepEqual(pixel(0,550),[10,26,56]);
+    assert.deepEqual(pixel(1199,550),[10,26,56]);
   }
   for(const [mode,key] of [['manual','manual'],['base','base']]){
     metadata.weekly.mode=mode;
