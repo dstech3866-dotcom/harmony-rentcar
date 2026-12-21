@@ -309,12 +309,21 @@ async function artwork(data,direction,date,isCurrent=()=>true){
   const ctx=canvas.getContext('2d'),season=backgrounds[data.season];
   ctx.fillStyle=season||'#fff';
   ctx.fillRect(0,0,width,height);
-  const scale=Math.min(width/base.naturalWidth,contentHeight/base.naturalHeight);
-  const w=base.naturalWidth*scale,h=base.naturalHeight*scale;
-  const x=(width-w)/2,y=(contentHeight-h)/2;
-  ctx.globalAlpha=season?.83:1;
-  ctx.drawImage(base,x,y,w,h);
-  ctx.globalAlpha=1;
+  const fullBleedHorizontal=direction==='horizontal'&&Boolean(data.image)&&showDate;
+  if(fullBleedHorizontal){
+    // Uploaded 1200x630 share artwork reserves a 63px footer for the live date.
+    // Fill the complete card width so the seasonal/pink canvas cannot show at either side.
+    ctx.globalAlpha=season?.83:1;
+    ctx.drawImage(base,0,0,width,contentHeight);
+    ctx.globalAlpha=1;
+  }else{
+    const scale=Math.min(width/base.naturalWidth,contentHeight/base.naturalHeight);
+    const w=base.naturalWidth*scale,h=base.naturalHeight*scale;
+    const x=(width-w)/2,y=(contentHeight-h)/2;
+    ctx.globalAlpha=season?.83:1;
+    ctx.drawImage(base,x,y,w,h);
+    ctx.globalAlpha=1;
+  }
   const template=!data.image&&showDate?dailyArtwork[direction]:null;
   if(template){
     const [pillX,pillY,pillWidth,pillHeight,radius]=template.pill;
@@ -334,8 +343,8 @@ async function artwork(data,direction,date,isCurrent=()=>true){
   if(showDate){
     ctx.font=data.dateWeight+' '+size+'px system-ui, sans-serif';
     const label=kst.format(date);
-    const bandWidth=Math.min(width,ctx.measureText(label).width+size);
-    const left=Math.max(0,Math.min(width-bandWidth,width*Number(data.dateX)/100-bandWidth/2));
+    const bandWidth=fullBleedHorizontal?width:Math.min(width,ctx.measureText(label).width+size);
+    const left=fullBleedHorizontal?0:Math.max(0,Math.min(width-bandWidth,width*Number(data.dateX)/100-bandWidth/2));
     // Keep the default date in the reserved footer on uploaded artwork.
     const defaultY=direction==='vertical'?84:92;
     const centerY=strip?contentHeight+strip/2+height*(Number(data.dateY)-defaultY)/100:height*Number(data.dateY)/100;
