@@ -16,7 +16,7 @@ export function dateOverlay(now,weekdayColors){
     return path?`<path d="${path}" transform="translate(${start} 598) scale(${scale} -${scale})" fill="${i<label.length?'#fff':'#ffe600'}"/>`:'';
   }).join('');
   const fill=weekdayColors?weekdayDateColor(now):'#0a1a38';
-  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect x="10" y="542" width="1180" height="78" rx="22" fill="${fill}"/>${paths}</svg>`);
+  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect x="0" y="542" width="1200" height="78" fill="${fill}"/>${paths}</svg>`);
 }
 
 export async function weeklyImage(request,{now=new Date(),fetcher=fetch}={}){
@@ -41,8 +41,8 @@ export async function weeklyImage(request,{now=new Date(),fetcher=fetch}={}){
         while(left<92&&blank(left))left++;
         while(right<92&&blank(1199-right))right++;
         if(left>=85&&right>=85){
-          const art=await sharp(frame).extract({left:91,top:0,width:1017,height:534}).resize(1180,534,{fit:'fill'}).toBuffer();
-          frame=await sharp({create:{width:1200,height:630,channels:3,background:'#fff'}}).composite([{input:art,left:10,top:0}]).png().toBuffer();
+          const art=await sharp(frame).extract({left:91,top:0,width:1017,height:534}).resize(1200,534,{fit:'fill'}).toBuffer();
+          frame=await sharp({create:{width:1200,height:630,channels:3,background:'#fff'}}).composite([{input:art,left:0,top:0}]).png().toBuffer();
         }
       }
     }
