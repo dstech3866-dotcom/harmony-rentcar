@@ -4,7 +4,7 @@ import {activeSlot,dateParts,validWeeklyKey,weekdayDateColor} from '../../kakao-
 
 const base = 'https://gaygechqnvehajmsnvfb.supabase.co/storage/v1/object/public/gallery/';
 const noCache = {'Cache-Control':'no-store, max-age=0'};
-export function dateOverlay(now,weekdayColors){
+export function dateOverlay(now,weekdayColors,top=542,height=78){
   const {label,weekday}=dateParts(now);
   const scale=.046;
   const textWidth=[...label+weekday].reduce((width,c)=>width+glyphs[c][0]*scale,0);
@@ -16,7 +16,7 @@ export function dateOverlay(now,weekdayColors){
     return path?`<path d="${path}" transform="translate(${start} 598) scale(${scale} -${scale})" fill="${i<label.length?'#fff':'#ffe600'}"/>`:'';
   }).join('');
   const fill=weekdayColors?weekdayDateColor(now):'#0a1a38';
-  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect x="0" y="542" width="1200" height="78" fill="${fill}"/>${paths}</svg>`);
+  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect x="0" y="${top}" width="1200" height="${height}" fill="${fill}"/>${paths}</svg>`);
 }
 
 export async function weeklyImage(request,{now=new Date(),fetcher=fetch}={}){
@@ -46,8 +46,13 @@ export async function weeklyImage(request,{now=new Date(),fetcher=fetch}={}){
         }
       }
     }
+    const dimensions=await sharp(frame,{limitInputPixels:1000000}).metadata();
+    // Uploaded weekday artwork is 1200x567: keep every artwork pixel intact
+    // and place the 63px date strip underneath instead of covering its bottom.
+    const dateTop=dimensions.width===1200&&dimensions.height===567?567:542;
+    const dateHeight=630-dateTop;
     const file=await sharp(frame,{limitInputPixels:1000000})
-      .composite([{input:dateOverlay(now,kkomi?.weekdayColors)}]).jpeg({quality:92}).toBuffer();
+      .composite([{input:dateOverlay(now,kkomi?.weekdayColors,dateTop,dateHeight)}]).jpeg({quality:92}).toBuffer();
     return new Response(request.method==='HEAD'?null:file,{headers:{...noCache,'Content-Type':'image/jpeg',
       'X-Harmony-Kakao-Day':dateParts(now).iso,
       'X-Harmony-Kakao-Revision':String(updatedAt||'').replace(/[^A-Za-z0-9]/g,'').slice(0,60)}});
