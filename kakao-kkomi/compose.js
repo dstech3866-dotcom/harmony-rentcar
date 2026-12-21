@@ -12,19 +12,20 @@ export async function composeBanner(canvas,sourceUrl,kkomi={},dateTime=new Date(
   const parts=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'numeric',day:'numeric',weekday:'long'}).formatToParts(dateTime);
   const get=type=>parts.find(part=>part.type===type).value;
   const weekday=get('weekday');
-  const art=document.createElement('canvas');art.width=1017;art.height=534;
+  const art=document.createElement('canvas');art.width=1200;art.height=534;
   const a=art.getContext('2d',{willReadFrequently:true});
-  const [sw,sh]=contain(source.naturalWidth,source.naturalHeight,1017,534);
-  a.fillStyle='#fff';a.fillRect(0,0,1017,534);
-  a.drawImage(source,(1017-sw)/2,(534-sh)/2,sw,sh);
+  const cover=Math.max(1200/source.naturalWidth,534/source.naturalHeight);
+  const sw=source.naturalWidth*cover,sh=source.naturalHeight*cover;
+  a.fillStyle='#fff';a.fillRect(0,0,1200,534);
+  a.drawImage(source,(1200-sw)/2,(534-sh)/2,sw,sh);
   let cropped=art;
   if(kkomi.visible){
-   const pixels=a.getImageData(0,0,1017,534).data;
-   const white=x=>{for(let y=0;y<534;y+=3){const i=(y*1017+x)*4;if(Math.min(pixels[i],pixels[i+1],pixels[i+2])<249)return false;}return true;};
+   const pixels=a.getImageData(0,0,1200,534).data;
+   const white=x=>{for(let y=0;y<534;y+=3){const i=(y*1200+x)*4;if(Math.min(pixels[i],pixels[i+1],pixels[i+2])<249)return false;}return true;};
    let l=0,r=0;
    while(l<152&&white(l))l++;
-   while(r<152&&white(1016-r))r++;
-   cropped=document.createElement('canvas');cropped.width=1017-l-r;cropped.height=534;
+   while(r<152&&white(1199-r))r++;
+   cropped=document.createElement('canvas');cropped.width=1200-l-r;cropped.height=534;
    cropped.getContext('2d').drawImage(art,l,0,cropped.width,534,0,0,cropped.width,534);
   }
   canvas.width=1200;canvas.height=630;
@@ -43,11 +44,11 @@ export async function composeBanner(canvas,sourceUrl,kkomi={},dateTime=new Date(
    ctx.save();ctx.beginPath();ctx.roundRect(px,y,w,h,20);ctx.clip();ctx.drawImage(photo,px,y,w,h);ctx.restore();
   }else{
    // Expand the existing banner horizontally without cropping its text or vehicle.
-   ctx.drawImage(cropped,10,0,1180,534);
+   ctx.drawImage(cropped,0,0,1200,534);
   }
   if(!drawDate)return;
   ctx.fillStyle=kkomi.weekdayColors?weekdayDateColor(dateTime):'#0a1a38';
-  ctx.beginPath();ctx.roundRect(10,542,1180,78,22);ctx.fill();
+  ctx.beginPath();ctx.rect(0,542,1200,78);ctx.fill();
   ctx.font='bold 46px "Malgun Gothic","Noto Sans CJK KR",sans-serif';
   ctx.textBaseline='middle';
   const date=get('year')+'년 '+get('month')+'월 '+get('day')+'일 ';
