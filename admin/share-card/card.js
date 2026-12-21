@@ -311,10 +311,12 @@ async function artwork(data,direction,date,isCurrent=()=>true){
   ctx.fillRect(0,0,width,height);
   const fullBleedHorizontal=direction==='horizontal'&&Boolean(data.image)&&showDate;
   if(fullBleedHorizontal){
-    // Uploaded 1200x630 share artwork reserves a 63px footer for the live date.
-    // Fill the complete card width so the seasonal/pink canvas cannot show at either side.
+    // Cover the horizontal card's image area without stretching; crop only the
+    // vertical overflow so no seasonal/pink side gutters remain.
+    const cover=Math.max(width/base.naturalWidth,contentHeight/base.naturalHeight);
+    const drawWidth=base.naturalWidth*cover,drawHeight=base.naturalHeight*cover;
     ctx.globalAlpha=season?.83:1;
-    ctx.drawImage(base,0,0,width,contentHeight);
+    ctx.drawImage(base,(width-drawWidth)/2,(contentHeight-drawHeight)/2,drawWidth,drawHeight);
     ctx.globalAlpha=1;
   }else{
     const scale=Math.min(width/base.naturalWidth,contentHeight/base.naturalHeight);
