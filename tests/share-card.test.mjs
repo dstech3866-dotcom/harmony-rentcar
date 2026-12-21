@@ -368,6 +368,6 @@ test('1200x567 Kakao artwork stays intact above the full-width date strip',async
 test('date glyphs are vertically centered in both legacy and extended date bands',()=>{
   const legacy=dateOverlay(new Date('2026-12-21T03:00:00Z'),undefined,542,78).toString();
   const extended=dateOverlay(new Date('2026-12-21T03:00:00Z'),undefined,567,63).toString();
-  assert.match(legacy,/translate\\([^ ]+ 598\\)/);
-  assert.match(extended,/translate\\([^ ]+ 616\\)/);
+  assert.match(legacy,/translate\([^ ]+ 598\)/);
+  assert.match(extended,/translate\([^ ]+ 616\)/);
 });
