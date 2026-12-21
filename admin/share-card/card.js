@@ -1,7 +1,7 @@
 import {datePalette} from '/kakao-kkomi/weekly.mjs';
 import {createClient,imageBase} from '/admin/production-storage.js';
 import {readMetadata,updateMetadata,validPath} from '/kakao-kkomi/store.js';
-import {composeBanner} from '/kakao-kkomi/compose.js';
+import {composeBanner,drawInventoryDate,isInventoryArtwork,inventoryArtHeight,inventoryDateHeight} from '/kakao-kkomi/compose.js';
 import {commonFrom,stockSettings} from './media.js';
 import {weeklyEditor} from './weekly-media.js';
 const home = 'https://euphonious-babka-a95f32.netlify.app/';
@@ -299,18 +299,22 @@ async function artwork(data,direction,date,isCurrent=()=>true){
   if(!isCurrent())return {};
   const canvas=document.createElement('canvas');
   canvas.width=1200;
-  canvas.height=direction==='vertical'?1600:630;
   const showDate=data.autoDate&&!(data.image&&data.originalHasDate);
+  const exactArtwork=direction==='horizontal'&&Boolean(data.image)&&isInventoryArtwork(base);
+  canvas.height=exactArtwork?inventoryArtHeight+(showDate?inventoryDateHeight:0):direction==='vertical'?1600:630;
   const width=canvas.width,height=canvas.height;
   const size=Math.min(width*Number(data.dateSize)/100,height*.18);
   const bandHeight=size*1.28;
-  const strip=data.image&&showDate?Math.max(height*.10,bandHeight):0;
+  const strip=exactArtwork&&showDate?inventoryDateHeight:data.image&&showDate?Math.max(height*.10,bandHeight):0;
   const contentHeight=height-strip;
   const ctx=canvas.getContext('2d'),season=backgrounds[data.season];
   ctx.fillStyle=season||'#fff';
   ctx.fillRect(0,0,width,height);
   const fullBleedHorizontal=direction==='horizontal'&&Boolean(data.image)&&showDate;
-  if(fullBleedHorizontal){
+  let x,y,w,h;
+  if(exactArtwork){
+    ctx.drawImage(base,0,0);
+  }else if(fullBleedHorizontal){
     // Cover the horizontal card's image area without stretching; crop only the
     // vertical overflow so no seasonal/pink side gutters remain.
     const cover=Math.max(width/base.naturalWidth,contentHeight/base.naturalHeight);
@@ -320,8 +324,8 @@ async function artwork(data,direction,date,isCurrent=()=>true){
     ctx.globalAlpha=1;
   }else{
     const scale=Math.min(width/base.naturalWidth,contentHeight/base.naturalHeight);
-    const w=base.naturalWidth*scale,h=base.naturalHeight*scale;
-    const x=(width-w)/2,y=(contentHeight-h)/2;
+    w=base.naturalWidth*scale; h=base.naturalHeight*scale;
+    x=(width-w)/2; y=(contentHeight-h)/2;
     ctx.globalAlpha=season?.83:1;
     ctx.drawImage(base,x,y,w,h);
     ctx.globalAlpha=1;
@@ -342,7 +346,10 @@ async function artwork(data,direction,date,isCurrent=()=>true){
     const dogWidth=width*Number(data.dogWidth)/100;
     ctx.drawImage(photo,width*Number(data.dogX)/100,contentHeight*Number(data.dogY)/100,dogWidth,dogWidth*photo.naturalHeight/photo.naturalWidth);
   }
-  if(showDate){
+  const dateBackground=data.weekdayColors?(data.colors?.every((color,i)=>color===legacyPalette[i]) && data.colors.length===legacyPalette.length ? palette[index] : data.colors?.[index]||palette[index]):'#20395b';
+  if(showDate&&exactArtwork){
+    drawInventoryDate(ctx,kst.format(date),{background:dateBackground,color:data.dateColor,weight:data.dateWeight,size});
+  }else if(showDate){
     ctx.font=data.dateWeight+' '+size+'px system-ui, sans-serif';
     const label=kst.format(date);
     const bandWidth=fullBleedHorizontal?width:Math.min(width,ctx.measureText(label).width+size);
@@ -360,7 +367,7 @@ async function artwork(data,direction,date,isCurrent=()=>true){
         top=below>=buttonBottom&&below-top<=top-above?below:above;
       }
     }
-    ctx.fillStyle=data.weekdayColors?(data.colors?.every((color,i)=>color===legacyPalette[i]) && data.colors.length===legacyPalette.length ? palette[index] : data.colors?.[index]||palette[index]):'#20395b';
+    ctx.fillStyle=dateBackground;
     ctx.fillRect(left,top,bandWidth,bandHeight);
     ctx.textAlign='center';
     ctx.textBaseline='middle';

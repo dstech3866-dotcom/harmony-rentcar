@@ -7,11 +7,56 @@ import {weekdayDateColor} from './weekly.mjs';
  }
  const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
  function contain(w,h,maxW,maxH){const scale=Math.min(maxW/w,maxH/h);return [Math.round(w*scale),Math.round(h*scale)];}
+export const inventoryArtWidth=1200;
+export const inventoryArtHeight=567;
+export const inventoryDateHeight=33;
+export function isInventoryArtwork(image){
+  return image.naturalWidth===inventoryArtWidth&&image.naturalHeight===inventoryArtHeight;
+}
+export function drawInventoryDate(ctx,label,{background,color='#fff',weight='700',size=24,weekday=''}){
+  const footerTop=inventoryArtHeight;
+  const padding=4;
+  const lineHeight=inventoryDateHeight-2*padding;
+  ctx.save();
+  ctx.fillStyle=background;
+  ctx.fillRect(0,footerTop,inventoryArtWidth,inventoryDateHeight);
+  ctx.textBaseline='alphabetic';
+  ctx.textAlign='left';
+  let px=Math.max(12,Math.min(25,Math.floor(size)||24));
+  let metrics;
+  do{
+    ctx.font=weight+' '+px+'px system-ui, sans-serif';
+    metrics=ctx.measureText(label+weekday);
+    if(metrics.actualBoundingBoxAscent+metrics.actualBoundingBoxDescent<=lineHeight)break;
+    px--;
+  }while(px>=12);
+  const baseline=footerTop+padding+(lineHeight+metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)/2;
+  const x=(inventoryArtWidth-metrics.width)/2;
+  ctx.fillStyle=color;
+  ctx.fillText(label,x,baseline);
+  if(weekday){
+    ctx.fillStyle='#ffe600';
+    ctx.fillText(weekday,x+ctx.measureText(label).width,baseline);
+  }
+  ctx.restore();
+}
 export async function composeBanner(canvas,sourceUrl,kkomi={},dateTime=new Date(),drawDate=true){
   const source=await load(sourceUrl);
   const parts=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'numeric',day:'numeric',weekday:'long'}).formatToParts(dateTime);
   const get=type=>parts.find(part=>part.type===type).value;
   const weekday=get('weekday');
+  if(!kkomi.visible&&isInventoryArtwork(source)){
+   canvas.width=inventoryArtWidth;
+   canvas.height=inventoryArtHeight+inventoryDateHeight;
+   const ctx=canvas.getContext('2d');
+   ctx.fillStyle='#fff';
+   ctx.fillRect(0,0,canvas.width,canvas.height);
+   ctx.drawImage(source,0,0);
+   if(drawDate)drawInventoryDate(ctx,get('year')+'년 '+get('month')+'월 '+get('day')+'일 ',{
+     background:kkomi.weekdayColors?weekdayDateColor(dateTime):'#0a1a38',weekday
+   });
+   return;
+  }
   const art=document.createElement('canvas');art.width=1200;art.height=534;
   const a=art.getContext('2d',{willReadFrequently:true});
   const cover=Math.max(1200/source.naturalWidth,534/source.naturalHeight);

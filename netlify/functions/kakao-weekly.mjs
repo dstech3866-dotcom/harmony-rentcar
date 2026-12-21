@@ -4,19 +4,23 @@ import {activeSlot,dateParts,validWeeklyKey,weekdayDateColor} from '../../kakao-
 
 const base = 'https://gaygechqnvehajmsnvfb.supabase.co/storage/v1/object/public/gallery/';
 const noCache = {'Cache-Control':'no-store, max-age=0'};
-export function dateOverlay(now,weekdayColors){
+export function dateOverlay(now,weekdayColors,height=630){
   const {label,weekday}=dateParts(now);
-  const scale=.046;
+  const compact=height===600;
+  const top=compact?567:542;
+  const stripHeight=compact?33:78;
+  const scale=compact?.024:.046;
+  const baseline=compact?592:590;
   const textWidth=[...label+weekday].reduce((width,c)=>width+glyphs[c][0]*scale,0);
   let x=600-textWidth/2;
   const paths=[...label+weekday].map((c,i)=>{
     const [width,path]=glyphs[c];
     const start=x;
     x+=width*scale;
-    return path?`<path d="${path}" transform="translate(${start} 598) scale(${scale} -${scale})" fill="${i<label.length?'#fff':'#ffe600'}"/>`:'';
+    return path?`<path d="${path}" transform="translate(${start} ${baseline}) scale(${scale} -${scale})" fill="${i<label.length?'#fff':'#ffe600'}"/>`:'';
   }).join('');
   const fill=weekdayColors?weekdayDateColor(now):'#0a1a38';
-  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect x="0" y="542" width="1200" height="78" fill="${fill}"/>${paths}</svg>`);
+  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="${height}"><rect x="0" y="${top}" width="1200" height="${stripHeight}" fill="${fill}"/>${paths}</svg>`);
 }
 
 export async function weeklyImage(request,{now=new Date(),fetcher=fetch}={}){
@@ -46,8 +50,10 @@ export async function weeklyImage(request,{now=new Date(),fetcher=fetch}={}){
         }
       }
     }
-    const file=await sharp(frame,{limitInputPixels:1000000})
-      .composite([{input:dateOverlay(now,kkomi?.weekdayColors)}]).jpeg({quality:92}).toBuffer();
+    const image=sharp(frame,{limitInputPixels:1000000});
+    const {height}=await image.metadata();
+    const file=await image
+      .composite([{input:dateOverlay(now,kkomi?.weekdayColors,height)}]).jpeg({quality:92}).toBuffer();
     return new Response(request.method==='HEAD'?null:file,{headers:{...noCache,'Content-Type':'image/jpeg',
       'X-Harmony-Kakao-Day':dateParts(now).iso,
       'X-Harmony-Kakao-Revision':String(updatedAt||'').replace(/[^A-Za-z0-9]/g,'').slice(0,60)}});
