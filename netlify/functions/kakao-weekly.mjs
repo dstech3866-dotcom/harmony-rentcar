@@ -7,13 +7,16 @@ const noCache = {'Cache-Control':'no-store, max-age=0'};
 export function dateOverlay(now,weekdayColors,top=542,height=78){
   const {label,weekday}=dateParts(now);
   const scale=.046;
+  // Center the glyph artwork vertically in the selected date band.
+  // Font paths span y=-83..838; account for the shorter 63px strip.
+  const baseline=top+Math.round((height+755*scale)/2+83*scale);
   const textWidth=[...label+weekday].reduce((width,c)=>width+glyphs[c][0]*scale,0);
   let x=600-textWidth/2;
   const paths=[...label+weekday].map((c,i)=>{
     const [width,path]=glyphs[c];
     const start=x;
     x+=width*scale;
-    return path?`<path d="${path}" transform="translate(${start} 598) scale(${scale} -${scale})" fill="${i<label.length?'#fff':'#ffe600'}"/>`:'';
+    return path?`<path d="${path}" transform="translate(${start} ${baseline}) scale(${scale} -${scale})" fill="${i<label.length?'#fff':'#ffe600'}"/>`:'';
   }).join('');
   const fill=weekdayColors?weekdayDateColor(now):'#0a1a38';
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect x="0" y="${top}" width="1200" height="${height}" fill="${fill}"/>${paths}</svg>`);
