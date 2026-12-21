@@ -6,7 +6,7 @@ import {extname,join} from 'node:path';
 import {test} from 'node:test';
 import sharp from 'sharp';
 import og from '../netlify/edge-functions/kakao-og.ts';
-import {weeklyImage} from '../netlify/functions/kakao-weekly.mjs';
+import {dateOverlay,weeklyImage} from '../netlify/functions/kakao-weekly.mjs';
 import {activeSlot,dateParts,days,originalKey} from '../kakao-kkomi/weekly.mjs';
 
 const require=createRequire(import.meta.url);
@@ -344,4 +344,30 @@ test('integrated key artwork saves immutable frames and serves the weekday set w
   assert.ok(Object.keys(snapshot.imageBytes).every(key=>restored.keys.includes(key)));
   assert.equal(restored.metadata.weekly.slots.mon.artwork,undefined);
   await page.close();
+});
+
+
+test('1200x567 Kakao artwork stays intact above the full-width date strip',async()=>{
+  const key='inventory/kakao-preview/'+crypto.randomUUID()+'.jpg';
+  const artwork=await sharp({create:{width:1200,height:567,channels:3,background:'#123456'}}).jpeg().toBuffer();
+  const metadata={weekly:{mode:'manual',frames:{manual:key}},updatedAt:'2026-12-21T00:00:00Z'};
+  const fetcher=async url=>url.includes('kakao-preview.json')?Response.json(metadata):new Response(artwork);
+  const response=await weeklyImage(new Request(origin),{now:new Date('2026-12-21T03:00:00Z'),fetcher});
+  assert.equal(response.status,200);
+  const bytes=Buffer.from(await response.arrayBuffer());
+  const {width,height}=await sharp(bytes).metadata();
+  assert.deepEqual([width,height],[1200,630]);
+  const {data,info}=await sharp(bytes).removeAlpha().raw().toBuffer({resolveWithObject:true});
+  const pixel=(x,y)=>[...data.subarray((y*info.width+x)*info.channels,(y*info.width+x)*info.channels+3)];
+  assert.deepEqual(pixel(600,566),[18,52,86]);
+  assert.deepEqual(pixel(0,567),[10,26,56]);
+  assert.deepEqual(pixel(1199,567),[10,26,56]);
+});
+
+
+test('date glyphs are vertically centered in both legacy and extended date bands',()=>{
+  const legacy=dateOverlay(new Date('2026-12-21T03:00:00Z'),undefined,542,78).toString();
+  const extended=dateOverlay(new Date('2026-12-21T03:00:00Z'),undefined,567,63).toString();
+  assert.match(legacy,/translate\([^ ]+ 598\)/);
+  assert.match(extended,/translate\([^ ]+ 616\)/);
 });
