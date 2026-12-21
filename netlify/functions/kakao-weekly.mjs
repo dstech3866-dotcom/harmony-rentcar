@@ -51,7 +51,13 @@ export async function weeklyImage(request,{now=new Date(),fetcher=fetch}={}){
     // and place the 63px date strip underneath instead of covering its bottom.
     const dateTop=dimensions.width===1200&&dimensions.height===567?567:542;
     const dateHeight=630-dateTop;
-    const file=await sharp(frame,{limitInputPixels:1000000})
+    // Extend the 1200x567 artwork to the full 1200x630 OG canvas before compositing.
+    // Sharp rejects an overlay taller than the input, so extend by 63px first;
+    // this preserves every source pixel without cropping.
+    const canvas = dimensions.width===1200&&dimensions.height===567
+      ? sharp(frame,{limitInputPixels:1000000}).extend({top:0,bottom:63,left:0,right:0,background:'#ffffff'})
+      : sharp(frame,{limitInputPixels:1000000});
+    const file=await canvas
       .composite([{input:dateOverlay(now,kkomi?.weekdayColors,dateTop,dateHeight)}]).jpeg({quality:92}).toBuffer();
     return new Response(request.method==='HEAD'?null:file,{headers:{...noCache,'Content-Type':'image/jpeg',
       'X-Harmony-Kakao-Day':dateParts(now).iso,
