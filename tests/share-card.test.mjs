@@ -6,7 +6,7 @@ import {extname,join} from 'node:path';
 import {test} from 'node:test';
 import sharp from 'sharp';
 import og from '../netlify/edge-functions/kakao-og.ts';
-import {weeklyImage} from '../netlify/functions/kakao-weekly.mjs';
+import {dateOverlay,weeklyImage} from '../netlify/functions/kakao-weekly.mjs';
 import {activeSlot,dateParts,days,originalKey} from '../kakao-kkomi/weekly.mjs';
 
 const require=createRequire(import.meta.url);
@@ -362,4 +362,12 @@ test('1200x567 Kakao artwork stays intact above the full-width date strip',async
   assert.deepEqual(pixel(600,566),[18,52,86]);
   assert.deepEqual(pixel(0,567),[10,26,56]);
   assert.deepEqual(pixel(1199,567),[10,26,56]);
+});
+
+
+test('date glyphs are vertically centered in both legacy and extended date bands',()=>{
+  const legacy=dateOverlay(new Date('2026-12-21T03:00:00Z'),undefined,542,78).toString();
+  const extended=dateOverlay(new Date('2026-12-21T03:00:00Z'),undefined,567,63).toString();
+  assert.match(legacy,/translate\([^ ]+ 598\)/);
+  assert.match(extended,/translate\([^ ]+ 616\)/);
 });
