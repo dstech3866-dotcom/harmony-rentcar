@@ -129,3 +129,15 @@
 }
 
 @media (max-width:760px){#daily-quiz [data-quiz=links] a::after{content:" 바로가기 →";font-size:11px;white-space:nowrap;}}
+
+/* A real date-specific sales link below the answer image; old quiz links remain unchanged. */
+#daily-quiz a.quiz-vehicle-offer {
+  box-sizing:border-box;display:flex!important;align-items:center;justify-content:center;
+  width:100%;max-width:580px;min-height:52px;margin:8px 0;padding:12px 10px;
+  border:1px solid #c49439;border-radius:10px;background:linear-gradient(110deg,#ffdf89,#f4c45e)!important;
+  color:#352144!important;font-size:18px!important;font-weight:800;line-height:1.4;
+  text-decoration:none;text-align:center;overflow-wrap:anywhere;
+}
+#daily-quiz [data-quiz=links] a.quiz-vehicle-offer::after {content:none!important;}
+#daily-quiz a.quiz-vehicle-offer:hover {filter:brightness(1.08);}
+@media(max-width:620px){#daily-quiz a.quiz-vehicle-offer{font-size:16px!important;min-height:48px;}}

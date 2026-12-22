@@ -1,5 +1,5 @@
 import {createClient} from '/admin/production-storage.js';
-import {styleOf,safeLink,linkTargets,artworkBucket,answerArtworkBucket,artworkType} from './shared.js';
+import {styleOf,safeLink,linkTargets,artworkBucket,answerArtworkBucket,artworkType,vehicleOfferUrl} from './shared.js';
 
 const root=document.getElementById('daily-quiz');
 const client=createClient();
@@ -8,7 +8,13 @@ const query=new URLSearchParams(location.search).get('quiz');
 const timestamp=query&&/^\d{4}-\d{2}-\d{2}$/.test(query)?Date.parse(query+'T00:00:00Z'):NaN;
 const requested=Number.isFinite(timestamp)&&new Date(timestamp).toISOString().slice(0,10)===query?query:null;
 let date, revision, refreshId=0, interaction=0, artKey, artUrl, artRequest=0;
-let answerUrl;
+let answerUrl, offerLink;
+function renderVehicleOffer(raw){
+  offerLink?.remove();offerLink=null;
+  const href=vehicleOfferUrl(raw);if(!href)return;
+  const a=document.createElement('a');a.className='quiz-vehicle-offer';a.href=href;a.textContent='차량 견적·재고 확인하기 →';
+  $('links').append(a);offerLink=a;
+}
 async function read(args) {
   const rpc=args.p_reveal?'harmony_quiz_reveal_with_image':'harmony_quiz_current';
   const {data,error}=await client.rpc(rpc,args.p_reveal?{p_day:args.p_day}:args);
@@ -16,6 +22,7 @@ async function read(args) {
   return data;
 }
 const reset=()=>{
+  offerLink?.remove();offerLink=null;
   $('answer-dialog').close();
   $('answer-figure').hidden=true;
   $('answer-image').removeAttribute('src');
@@ -100,6 +107,7 @@ async function showAnswerImage(key,shownDate,id){
     $('answer-download').href=answerUrl;
     $('answer-download').download='kkomi-answer-'+shownDate+'.'+key.split('.').at(-1);
     $('answer-figure').hidden=false;
+    if(offerLink)$('answer-figure').insertBefore(offerLink,$('answer-figure').querySelector('figcaption'));
     $('answer-status').textContent='';
   }catch{
     if(id!==interaction)return;
@@ -138,6 +146,7 @@ $('reveal').addEventListener('click',async()=>{
       }
       return link;
     }));
+    renderVehicleOffer(quiz.links?.vehicleOffer);
     $('result').hidden=false;
     btn.setAttribute('aria-expanded','true');
     btn.hidden=true;

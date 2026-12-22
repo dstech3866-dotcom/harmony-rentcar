@@ -34,6 +34,57 @@ export function safeLink(value, fallback='') {
     return u.protocol==='https:'&&!u.username&&!u.password ? u.href : fallback;
   } catch {return fallback;}
 }
+// The reveal RPC already returns per-date entry.links when present.
+export function vehicleOfferUrl(value,view='all'){
+  const text=String(value||'').trim();
+  if(!text)return '';
+  if(text.length>500||/[\u0000-\u001f\u007f\\]/.test(text))return '';
+  const routes=new Set(['/lowest','/lowest/','/lowest/index.html','/newcars','/newcars/','/newcars/index.html','/cars','/cars/','/cars/index.html','/newlease','/newlease/','/newlease/index.html','/usedlease','/usedlease/','/usedlease/index.html','/used612','/used612/','/used612/index.html']);
+  const origin='https://euphonious-babka-a95f32.netlify.app';
+  if(text.startsWith('/')||/^[a-z][a-z0-9+.-]*:/i.test(text)){
+    if(text.startsWith('//'))return '';
+    try{
+      const url=new URL(text,origin);
+      if(url.origin!==origin||url.username||url.password||!routes.has(url.pathname))return '';
+      return url.pathname+url.search+url.hash;
+    }catch{return ''}
+  }
+  if(text.length>80||!/^[가-힣a-z0-9][가-힣a-z0-9\s-]*$/i.test(text))return '';
+  const params=new URLSearchParams({q:text});
+  if(['new-rent','used-rent','used-all'].includes(view))params.set('view',view);
+  return '/lowest/?'+params.toString();
+}
+export function vehicleOfferFields(value){
+  const url=vehicleOfferUrl(value);
+  if(!url)return {value:'',view:'all'};
+  const u=new URL(url,'https://euphonious-babka-a95f32.netlify.app');
+  if(['/lowest','/lowest/','/lowest/index.html'].includes(u.pathname)&&u.searchParams.has('q')&&!u.hash&&[...u.searchParams.keys()].every(k=>k==='q'||k==='view')){
+    const value=u.searchParams.get('q'),view=u.searchParams.get('view')||'all';
+    if(['all','new-rent','used-rent','used-all'].includes(view)&&vehicleOfferUrl(value,view))return {value,view};
+  }
+  return {value:url,view:'all'};
+}
+export function withVehicleOffer(entry,globalLinks,value,view='all'){
+  const next={...entry};
+  const text=String(value||'').trim(),offer=vehicleOfferUrl(text,view);
+  if(text&&!offer)throw Error('차종명 또는 하모니렌트카 내부 가격표 주소를 입력하세요.');
+  const old=entry.links&&typeof entry.links==='object'&&!Array.isArray(entry.links)?entry.links:null;
+  if(offer){
+    next.links=old?{...old,vehicleOffer:offer}:{...globalLinks,_vehicleOfferInherited:true,vehicleOffer:offer};
+  }else if(old){
+    if(old._vehicleOfferInherited===true)delete next.links;
+    else {next.links={...old};delete next.links.vehicleOffer;}
+  }
+  return next;
+}
+export function refreshVehicleOfferLinks(entries,globalLinks){
+  return entries.map(entry=>{
+    if(entry.links?._vehicleOfferInherited!==true)return entry;
+    const offer=vehicleOfferUrl(entry.links.vehicleOffer);
+    if(!offer){const next={...entry};delete next.links;return next;}
+    return {...entry,links:{...globalLinks,_vehicleOfferInherited:true,vehicleOffer:offer}};
+  });
+}
 export function styleOf(value={}) {
   return {size:Math.max(14,Math.min(26,Number(value?.size)||19)),color:color(value?.color,initial.style.color), background:color(value?.background,initial.style.background)};
 }

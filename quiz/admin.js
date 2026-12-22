@@ -1,5 +1,5 @@
 import {createClient} from '/admin/production-storage.js';
-import {initial,mascot,linkTargets,mergeEntries,styleOf,safeLink,safeImage,artworkBucket,answerArtworkBucket,artworkTypes,artworkType} from './shared.js';
+import {initial,mascot,linkTargets,mergeEntries,styleOf,safeLink,safeImage,artworkBucket,answerArtworkBucket,artworkTypes,artworkType,vehicleOfferFields,withVehicleOffer,refreshVehicleOfferLinks} from './shared.js';
 
 const client=createClient();
 const $=id=>document.getElementById(id);
@@ -48,6 +48,9 @@ function selectDate(date,keepDraft=false){
   if(!keepDraft){
     for(const id of quizFields)$(id).value=row?.[id]||'';
     $('enabled').checked=row?.enabled!==false;
+    const offer=vehicleOfferFields(row?.links?.vehicleOffer);
+    $('vehicle-offer').value=offer.value;
+    $('vehicle-offer-view').value=offer.view;
   }
   const status=row?publicationStatus(row):null;
   $('entry-status').textContent=!date?'게시일을 선택하세요.':status==='게시 예정'?status:
@@ -207,13 +210,13 @@ $('image').onchange=()=>{
 $('image-reset').onclick=()=>{imageJob=null;replacementImage=mascot;$('image').value='';note('기본 이미지로 변경하려면 표시·디자인·링크 저장을 누르세요.');};
 submit('settings',async()=>{
   const image=imageJob?await imageJob:replacementImage||safeImage(config.image);
-  const links={};
+  const links={...config.links};
   for(const [key,[,fallback]] of Object.entries(linkTargets)){
     const value=$('link-'+key).value.trim();
     if(value&&!safeLink(value))throw Error('연결 주소는 사이트 내부 경로 또는 HTTPS 주소를 사용하세요.');
     links[key]=safeLink(value,fallback);
   }
-  await save({...config,visible:$('visible').checked,message:$('message').value.trim(),image,links,style:styleOf({size:$('size').value,color:$('color').value,background:$('background').value})});
+  await save({...config,visible:$('visible').checked,message:$('message').value.trim(),image,links,entries:refreshVehicleOfferLinks(config.entries,links),style:styleOf({size:$('size').value,color:$('color').value,background:$('background').value})});
   imageJob=null;replacementImage=null;$('image').value='';
 });
 async function prepareArt(file){
@@ -233,7 +236,7 @@ submit('entry',async()=>{
   const date=$('date').value, current=entryForDate(date);
   const text=Object.fromEntries(quizFields.map(id=>[id,$(id).value]));
   const row={...current,...text,date,enabled:$('enabled').checked};
-  const entries=mergeEntries(config.entries,[row]).map(entry=>entry.date===date?{...current,...entry}:entry);
+  const entries=mergeEntries(config.entries,[row]).map(entry=>entry.date===date?withVehicleOffer({...current,...entry},config.links,$('vehicle-offer').value,$('vehicle-offer-view').value):entry);
   await save({...config,entries},true);
 });
 async function checkSeparateArtwork(file,id){
