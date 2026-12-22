@@ -6,17 +6,19 @@ const base = 'https://gaygechqnvehajmsnvfb.supabase.co/storage/v1/object/public/
 const noCache = {'Cache-Control':'no-store, max-age=0'};
 export function dateOverlay(now,weekdayColors){
   const {label,weekday}=dateParts(now);
-  const scale=.046;
+  // Kakao's 2:1 thumbnail can crop the final 30px of a 1200×630 frame.
+  // Center date glyphs within the visible 534–600px footer safe area.
+  const scale=.042;
   const textWidth=[...label+weekday].reduce((width,c)=>width+glyphs[c][0]*scale,0);
   let x=600-textWidth/2;
   const paths=[...label+weekday].map((c,i)=>{
     const [width,path]=glyphs[c];
     const start=x;
     x+=width*scale;
-    return path?`<path d="${path}" transform="translate(${start} 598) scale(${scale} -${scale})" fill="${i<label.length?'#fff':'#ffe600'}"/>`:'';
+    return path?`<path d="${path}" transform="translate(${start} 578) scale(${scale} -${scale})" fill="${i<label.length?'#fff':'#ffe600'}"/>`:'';
   }).join('');
   const fill=weekdayColors?weekdayDateColor(now):'#0a1a38';
-  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect x="0" y="542" width="1200" height="78" fill="${fill}"/>${paths}</svg>`);
+  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect x="0" y="534" width="1200" height="96" fill="${fill}"/>${paths}</svg>`);
 }
 
 export async function weeklyImage(request,{now=new Date(),fetcher=fetch}={}){

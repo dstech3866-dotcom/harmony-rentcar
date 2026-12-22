@@ -12,7 +12,10 @@ let answerUrl, offerLink;
 function renderVehicleOffer(raw){
   offerLink?.remove();offerLink=null;
   const href=vehicleOfferUrl(raw);if(!href)return;
-  const a=document.createElement('a');a.className='quiz-vehicle-offer';a.href=href;a.textContent='차량 견적·재고 확인하기 →';
+  const params=new URL(href,location.origin).searchParams;
+  const model=String(params.get('q')||params.get('promo')||'').normalize('NFC').trim();
+  const isModel=/^[가-힣a-z0-9][가-힣a-z0-9\s-]{0,34}$/i.test(model)&&!/^\d{2,3}[가-힣]\d{4}$/.test(model.replace(/\s/g,''));
+  const a=document.createElement('a');a.className='quiz-vehicle-offer';a.href=href;a.textContent=(isModel?model:'차량')+' 견적·재고 확인하기 →';
   $('links').append(a);offerLink=a;
 }
 async function read(args) {

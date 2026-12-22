@@ -48,11 +48,11 @@ export async function composeBanner(canvas,sourceUrl,kkomi={},dateTime=new Date(
   }
   if(!drawDate)return;
   ctx.fillStyle=kkomi.weekdayColors?weekdayDateColor(dateTime):'#0a1a38';
-  ctx.beginPath();ctx.rect(0,542,1200,78);ctx.fill();
-  ctx.font='bold 46px "Malgun Gothic","Noto Sans CJK KR",sans-serif';
+  ctx.beginPath();ctx.rect(0,534,1200,96);ctx.fill();
+  ctx.font='bold 42px "Malgun Gothic","Noto Sans CJK KR",sans-serif';
   ctx.textBaseline='middle';
   const date=get('year')+'년 '+get('month')+'월 '+get('day')+'일 ';
   const left=600-(ctx.measureText(date).width+ctx.measureText(weekday).width)/2;
-  ctx.fillStyle='white';ctx.fillText(date,left,581);
-  ctx.fillStyle='#ffe600';ctx.fillText(weekday,left+ctx.measureText(date).width,581);
+  ctx.fillStyle='white';ctx.fillText(date,left,564);
+  ctx.fillStyle='#ffe600';ctx.fillText(weekday,left+ctx.measureText(date).width,564);
 }
