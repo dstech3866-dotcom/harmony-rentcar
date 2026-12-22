@@ -48,11 +48,14 @@ function makeCard({row,cells:c},wrap){
   if(n.classList.contains('brand-title')){brand=read(n);break}
  }
  const title=[brand,modelName&&!model.includes(modelName)?modelName:'',model].filter(Boolean).join(' · ');
- card.append(top,el('h3','h-mobile-card-title',title),el('p','h-mobile-card-meta',read(c[1])+' · '+read(c[2])));
+ const isUsed=category[0].startsWith('used-');
+ card.append(top,el('h3','h-mobile-card-title',title),el('p','h-mobile-card-meta',isUsed?read(c[2]):read(c[1])+' · '+read(c[2])));
  const annotation=el('div','h-mobile-card-annotation');
  for(const n of c[0].querySelectorAll('.h-promo-label,.h-promo-vehicle-note,.vehicle-note'))annotation.append(n.cloneNode(true));
  if(annotation.childNodes.length)card.append(annotation);
- const facts=el('dl','h-mobile-card-facts');facts.append(fact('보증금',read(c[8])),fact('계약기간',read(c[9])));card.append(facts);
+ const facts=el('dl','h-mobile-card-facts');
+ if(isUsed)facts.append(fact('연식',read(c[1])),fact('현재 주행거리',read(c[6])));
+ facts.append(fact('보증금',read(c[8])),fact('계약기간',read(c[9])));card.append(facts);
  const monthly=el('div','h-mobile-card-monthly');monthly.append(el('span','',product.endsWith('lease')?'월 리스료':'월 렌트료'),el('strong','',read(c[10])));card.append(monthly);
  const options=el('div','h-mobile-card-options');options.append(el('div','h-mobile-card-options-label','옵션'),el('p','h-mobile-card-options-value',read(c[12])));card.append(options);
  const btn=el('button','h-mobile-card-detail','상세보기');btn.type='button';btn.setAttribute('aria-label',title+' '+read(c[9])+' 기존 상세 가격표 보기');

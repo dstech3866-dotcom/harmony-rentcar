@@ -50,8 +50,10 @@
     const card=el('article','h-mobile-card h-mobile-'+category[0]);
     const top=el('div','h-mobile-card-top');
     top.append(el('span','h-mobile-card-badge',category[1]),el('span','h-mobile-card-plate',read(c[0])));
-    card.append(top,el('h3','h-mobile-card-title',title),el('p','h-mobile-card-meta',read(c[1])+' · '+read(c[2])));
+    const isUsed=category[0].startsWith('used-');
+    card.append(top,el('h3','h-mobile-card-title',title),el('p','h-mobile-card-meta',isUsed?read(c[2]):read(c[1])+' · '+read(c[2])));
     const facts=el('dl','h-mobile-card-facts');
+    if(isUsed)facts.append(fact('연식',read(c[1])),fact('현재 주행거리',read(c[6])));
     facts.append(fact('보증금',read(c[8])),fact('계약기간',read(c[9])));
     card.append(facts);
     const monthly=el('div','h-mobile-card-monthly');
