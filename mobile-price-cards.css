@@ -1,0 +1,41 @@
+/* Mobile-only optional view. Existing detailed table and desktop remain untouched. */
+#hMobileViewToggle, #list .h-mobile-price-cards { display:none!important; }
+@media(max-width:650px){
+  #hMobileViewToggle{display:flex!important;flex-wrap:wrap;gap:8px;margin:12px 0 14px;align-items:center}
+  #hMobileViewToggle .h-mobile-label{width:100%;font-weight:800;font-size:14px;color:#17344d}
+  #hMobileViewToggle button{flex:1 1 0;min-width:0;min-height:44px;border:1px solid #afc6d4;border-radius:9px;background:#edf3f7;color:#17344d;font-size:15px;font-weight:800;padding:9px 6px}
+  #hMobileViewToggle button[aria-pressed="true"]{background:#087f83;color:#fff;border-color:#087f83}
+  #hMobileViewToggle button:focus-visible,#list .h-mobile-card-detail:focus-visible{outline:3px solid #e3ac44;outline-offset:2px}
+  #hMobileViewToggle[data-h-mobile-view="simple"] + :is(.zoom-controls,.size-controls){display:none!important}
+  #list[data-h-mobile-view="simple"] .table-scroll.h-mobile-card-covered{display:none!important}
+  #list[data-h-mobile-view="simple"] .h-mobile-price-cards{display:grid!important;gap:10px;margin-top:10px;min-width:0}
+  #list .h-mobile-card{background:#fff;border:1px solid #bbd6da;border-radius:12px;padding:14px 13px;min-width:0;box-shadow:0 3px 10px rgba(20,47,65,.06)}
+  #list .h-mobile-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;flex-wrap:wrap}
+  #list .h-mobile-card{border-top:4px solid var(--h-product-color,#586879)}
+  #list .h-mobile-new-rent{--h-product-color:#1955a6}
+  #list .h-mobile-used-rent{--h-product-color:#15704e}
+  #list .h-mobile-new-lease{--h-product-color:#6542a6}
+  #list .h-mobile-used-lease{--h-product-color:#9b2850}
+  #list .h-mobile-card-badge{display:inline-block;font-weight:900;font-size:16px;line-height:1.4;color:#fff;background:var(--h-product-color,#586879);border-radius:7px;padding:6px 12px;letter-spacing:.02em}
+  #list .h-mobile-card-plate{font-size:12px;color:#5d6e7b;font-weight:650}
+  #list .h-mobile-card-title{font-weight:900;font-size:18px;color:#16334d;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere;margin:0}
+  #list .h-mobile-card-meta{margin:7px 0 8px;font-size:13px;color:#5d6e7b}
+  #list .h-mobile-card-facts{display:grid;grid-template-columns:1fr 1fr;gap:9px;background:#f2f7f8;border-radius:9px;padding:10px 11px;margin:0}
+  #list .h-mobile-card-fact{min-width:0}
+  #list .h-mobile-card-fact dt{font-weight:650;color:#536979;font-size:12px;margin:0}
+  #list .h-mobile-card-fact dd{margin:3px 0 0;font-weight:800;font-size:16px;color:#17344d;overflow-wrap:anywhere}
+  #list .h-mobile-card-monthly{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:12px 0;color:#08747a}
+  #list .h-mobile-card-monthly span{font-size:14px;font-weight:800;white-space:nowrap}
+  #list .h-mobile-card-monthly strong{font-size:23px;line-height:1.2;font-weight:900;overflow-wrap:anywhere}
+  #list .h-mobile-card-options{background:#f8fafc;border:1px solid #e2e9ee;border-radius:8px;padding:10px;margin-bottom:10px}
+  #list .h-mobile-card-options-label{font-weight:800;font-size:13px;color:#17344d;margin-bottom:4px}
+  #list .h-mobile-card-options-value{font-size:14px;line-height:1.55;color:#344c60;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all}
+  #list .h-mobile-card-detail{font:inherit;width:100%;min-height:42px;border:1px solid #a5c5c9;border-radius:8px;background:white;color:#08747a;font-size:14px;font-weight:800;cursor:pointer}
+  #list tr.h-mobile-selected-row>td{box-shadow:inset 0 0 0 2px #c69232}
+}
+@media(max-width:650px){
+ #list .h-mobile-card .vehicle-note{min-width:0;max-width:100%;overflow-wrap:anywhere}
+ #list .h-mobile-card .vehicle-note img{max-width:100%}
+ #list .h-mobile-card-annotation{font-size:13px;color:#80511c;display:grid;gap:4px;margin:6px 0}
+ #list .h-mobile-card-annotation .h-promo-label{justify-self:start}
+}
