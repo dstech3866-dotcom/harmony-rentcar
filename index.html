@@ -129,23 +129,25 @@ body:not(.h-admin-mode) .promo-admin {display:none!important}
 @media(max-width:420px){.harmony-b-promo{padding:22px 7px 14px}.harmony-b-promo .harmony-price-primary{font-size:14px}.harmony-b-promo .harmony-price-primary strong{font-size:1.55em}.harmony-b-contract{font-size:23px}}
 </style>
 <style id="harmonyMainSearchStyle">
-.harmony-main-search{max-width:1048px;margin:12px auto 0;padding:14px 16px;background:#fff;border:1px solid #d2dfec;border-radius:13px;box-shadow:0 4px 14px rgba(20,45,82,.06);box-sizing:border-box}
+.harmony-main-search{max-width:1048px;margin:12px auto 0;padding:14px 16px 13px;background:linear-gradient(110deg,#124782,#2166ba);border:1px solid #0c3a72;border-radius:13px;box-shadow:0 3px 9px #19457d29;box-sizing:border-box}
 .harmony-main-search form{margin:0}
-.harmony-main-search label{display:block;font-size:18px;font-weight:850;color:#142d52;margin:0 0 8px}
-.harmony-main-search .harmony-search-row{display:flex;gap:8px;align-items:stretch}
-.harmony-main-search input{flex:1;min-width:0;width:100%;height:46px;padding:10px 13px;border:1px solid #b4c8dc;border-radius:9px;background:#fff;color:#17233b;font-size:16px}
-.harmony-main-search button{flex:0 0 auto;min-height:46px;padding:10px 20px;background:#194a7c;color:#fff;border:0;border-radius:9px;font-size:16px;font-weight:800;cursor:pointer;white-space:nowrap}
-.harmony-main-search button:hover{background:#12395f}
-.harmony-main-search input:focus-visible,.harmony-main-search button:focus-visible{outline:3px solid #82b6e5;outline-offset:2px}
-.harmony-main-search p{margin:7px 0 0;color:#52647b;font-size:12px;line-height:1.4}
+.harmony-main-search label{display:block;font-size:22px;font-weight:900;color:#fff;margin:0 0 9px;line-height:1.25}
+.harmony-main-search .harmony-search-row{display:flex;gap:9px;align-items:stretch}
+.harmony-main-search input{box-sizing:border-box;flex:1;min-width:0;width:100%;height:55px;padding:11px 14px 11px 48px;border:2px solid #b8d8ff;border-radius:9px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='25' height='25' viewBox='0 0 24 24' fill='none' stroke='%232365b2' stroke-width='2.3' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.7'/%3E%3Cpath d='m15.5 15.5 5 5'/%3E%3C/svg%3E") no-repeat 13px center/25px 25px;color:#143b75;font-size:19px;font-weight:800}
+.harmony-main-search input::placeholder{color:#22558e;opacity:1;font-weight:700}
+.harmony-main-search button{flex:0 0 auto;min-height:55px;padding:11px 21px;background:#ffdd7a;color:#493300;border:1px solid #f6c74e;border-radius:9px;font-size:18px;font-weight:900;cursor:pointer;white-space:nowrap;box-shadow:0 2px 4px #10294c38}
+.harmony-main-search button:hover{background:#ffe8a2}
+.harmony-main-search input:focus-visible,.harmony-main-search button:focus-visible{outline:3px solid #ffdd7a;outline-offset:2px}
+.harmony-main-search p{margin:8px 0 0;color:#ffe099;font-size:13px;font-weight:750;line-height:1.4}
 @media(max-width:1080px){.harmony-main-search{margin-right:16px;margin-left:16px}}
-@media(max-width:460px){.harmony-main-search{padding:12px}.harmony-main-search label{font-size:16px}.harmony-main-search button{padding-inline:13px;font-size:15px}.harmony-main-search p{font-size:11px}}
+@media(max-width:600px){.harmony-main-search{padding:11px 12px 12px}.harmony-main-search label{font-size:19px;margin-bottom:7px}.harmony-main-search input{height:50px;font-size:16px;padding-left:40px;background-size:21px 21px;background-position:11px center}.harmony-main-search button{padding-inline:12px;min-height:50px;font-size:15px}.harmony-main-search p{font-size:12px}}
+@media(max-width:340px){.harmony-main-search .harmony-search-row{flex-wrap:wrap}.harmony-main-search input,.harmony-main-search button{flex:1 1 100%;width:100%}}
 </style>
 <section id="harmony-main-search" class="harmony-main-search" aria-labelledby="harmony-main-search-label" hidden>
 <form role="search" action="/lowest/" method="get">
 <label id="harmony-main-search-label" for="harmony-main-model">원하는 차량 바로 찾기</label>
-<div class="harmony-search-row"><input id="harmony-main-model" name="q" type="search" placeholder="예: 아반떼, 카니발, 차량번호" maxlength="80" required autocomplete="off" aria-describedby="harmony-main-search-help"><button type="submit">최저가 검색</button></div>
-<p id="harmony-main-search-help" aria-live="polite">차종명 입력 시 해당 차량의 통합 최저가로 자동 이동합니다.</p>
+<div class="harmony-search-row"><input id="harmony-main-model" name="q" type="search" placeholder="예: 아반떼, 전기차, 하이브리드, 차량번호" maxlength="80" required autocomplete="off" aria-describedby="harmony-main-search-help"><button type="submit">최저가 검색</button></div>
+<p id="harmony-main-search-help" aria-live="polite">차종명 또는 연료 입력 시 통합 최저가로 자동 이동합니다.</p>
 </form>
 </section><script>(function(){
  const input=document.getElementById('harmony-main-model'),help=document.getElementById('harmony-main-search-help');if(!input||!help)return;

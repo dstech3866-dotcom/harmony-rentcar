@@ -57,7 +57,8 @@ function clearCards(){for(const {wrap,cards} of covered){wrap.classList.remove('
 function makeCard({row,cells:c,comparison},wrap){
  const card=el('article','h-mobile-card h-mobile-'+category[0]);
  const top=el('div','h-mobile-card-top');top.append(el('span','h-mobile-card-badge',category[1]),el('span','h-mobile-card-plate',cleanPlate(c[0])));
- const model=read(c[3]);let brand='',modelName='';
+ const modelCell=c[3].cloneNode(true);modelCell.querySelectorAll('.harmony-product-badge').forEach(n=>n.remove());
+ const model=read(modelCell);let brand='',modelName='';
  for(let n=wrap.previousElementSibling;n;n=n.previousElementSibling){
   if(!modelName&&n.classList.contains('model-title'))modelName=(n.firstChild?.textContent||'').replace(/\s*·\s*\d+대\s*$/,'').trim();
   if(n.classList.contains('brand-title')){brand=read(n);break}
