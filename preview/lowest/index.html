@@ -712,7 +712,7 @@ async function load(){
 }
 
 document.querySelectorAll('#vcFilters button').forEach(b=>b.onclick=()=>{vcFilter=b.dataset.vc;draw()});
-const initialQuery='스타리아';
+const initialQuery=(new URLSearchParams(location.search).get('q')||'스타리아').trim().slice(0,80);
 if(initialQuery)document.querySelector('#q').value=initialQuery;
 let hInitialJumpPending=Boolean(initialQuery);
 const hCancelInitialJump=()=>{hInitialJumpPending=false;};
