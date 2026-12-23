@@ -1,30 +1,3 @@
 [build]
-  publish = "."
-
-[[edge_functions]]
-  function = "kakao-og"
-  path = "/"
-
-[[edge_functions]]
-  function = "kakao-latest"
-  path = "/kakao-daily/*"
-
-[[edge_functions]]
-  function = "kakao-latest"
-  path = "/kakao-vertical-daily/*"
-
-[[redirects]]
-  from = "/agency/"
-  to = "/"
-  status = 302
-  force = true
-
-[[redirects]]
-  from = "/daangn/"
-  to = "/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/channel/*"
-  to = "/index.html"
-  status = 200
+  publish = "preview"
+  command = "echo Isolated static price table review"
