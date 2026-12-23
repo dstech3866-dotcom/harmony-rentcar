@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>꼬미의 오늘의 정답 | 하모니렌트카</title><meta name="robots" content="noindex"><meta name="description" content="날짜별 꼬미 퀴즈 정답과 차량 견적·재고를 확인하세요."><style>#daily-quiz[hidden], #daily-quiz [hidden] { display: none !important; }
+#daily-quiz {
+  box-sizing: border-box;
+  max-width: 1048px;
+  margin: 12px auto;
+  color: #f2f8ff;
+  background: #081d31;
+  border: 1px solid #234761;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+#daily-quiz .quiz-line {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 126px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 108px;
+  padding: 9px 14px 9px 9px;
+  background: linear-gradient(90deg, #071c2f 54%, #071c2fe3 76%, #071c2f82), none right center / auto 110% no-repeat;
+  border-radius: 13px;
+}
+#daily-quiz .quiz-driver {
+  display: block;
+  width: 126px;
+  height: 90px;
+  object-fit: cover;
+  border-radius: 9px;
+}
+#daily-quiz .quiz-copy { min-width: 0; }
+#daily-quiz h2, #daily-quiz p { margin: 0; }
+#daily-quiz h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 9px; font-size: 13px; line-height: 1.45; }
+#daily-quiz [data-quiz=date] { color: #69e5fa; font-size: 12px; font-variant-numeric: tabular-nums; }
+#daily-quiz [data-quiz=question] { color: #f7fbff; margin-top: 3px; font-size: var(--quiz-size, 19px); font-weight: 800; line-height: 1.35; white-space: pre-line; }
+#daily-quiz [data-quiz=options] { display: flex; flex-wrap: wrap; gap: 1px 12px; list-style: none; margin: 3px 0 0; padding: 0; color: #d1e5f4; font-size: 13px; line-height: 1.4; }
+#daily-quiz button, #daily-quiz a[data-quiz=answer-download], #daily-quiz [data-quiz=links] a {
+  display: inline-block;
+  padding: 8px 11px;
+  border: 1px solid #3b718a;
+  border-radius: 8px;
+  color: #eefaff;
+  background: #15374b;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.35;
+  text-decoration: none;
+  cursor: pointer;
+}
+#daily-quiz [data-quiz=reveal] {
+  background: linear-gradient(110deg, #67e6ff, #38c7f0);
+  color: #04253b;
+  border-color: #8af2ff;
+  box-shadow: 0 0 16px #37d2ff4d;
+  font-weight: 800;
+  white-space: nowrap;
+}
+#daily-quiz [data-quiz=reveal]:hover { box-shadow: 0 0 21px #37d2ff7a; }
+#daily-quiz :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+#daily-quiz [data-quiz=status]:not(:empty), #daily-quiz [data-quiz=art-detail] { margin: 0 14px 9px; }
+#daily-quiz [data-quiz=art-detail] summary { color: #d0e8f8; font-size: 13px; cursor: pointer; }
+#daily-quiz [data-quiz=art] { display: block; width: auto; max-width: 100%; height: auto; margin-top: 6px; }
+#daily-quiz [data-quiz=art]:not([src]) { display: none; }
+#daily-quiz [data-quiz=result] {
+  padding: 12px;
+  margin: 0 9px 9px;
+  border-radius: 9px;
+  color: var(--quiz-color, #17434a);
+  background: var(--quiz-background, #edf7f4);
+  line-height: 1.6;
+}
+#daily-quiz [data-quiz=result] :focus-visible { outline-color: #167394; }
+#daily-quiz [data-quiz=answer] { display: block; font-size: 17px; }
+#daily-quiz [data-quiz=explanation], #daily-quiz [data-quiz=message] { white-space: pre-line; }
+#daily-quiz [data-quiz=links] { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+#daily-quiz [data-quiz=links] a.quiz-promotion-link {
+  color: #302007;
+  background: #f5cb63;
+  border-color: #ad7615;
+  font-weight: 800;
+}
+#daily-quiz [data-quiz=links] a.quiz-promotion-link:hover { background: #ffdb84; }
+#daily-quiz [data-quiz=answer-figure] { margin: 8px 0; }
+#daily-quiz [data-quiz=answer-zoom] { display: block; max-width: min(100%, 580px); padding: 0; margin-bottom: 7px; overflow: hidden; }
+#daily-quiz [data-quiz=answer-image] { display: block; width: auto; max-width: 100%; max-height: 480px; object-fit: contain; }
+#daily-quiz [data-quiz=answer-dialog] { box-sizing: border-box; width: max-content; max-width: 94vw; max-height: 94dvh; padding: 10px; border: 1px solid #427499; border-radius: 12px; background: #081d31; }
+#daily-quiz [data-quiz=answer-dialog]::backdrop { background: #071323db; }
+#daily-quiz [data-quiz=answer-dialog] form { display: flex; justify-content: end; margin: 0 0 8px; }
+#daily-quiz [data-quiz=answer-large] { display: block; max-width: 100%; max-height: 78dvh; object-fit: contain; }
+@media (max-width: 1100px) { #daily-quiz { margin-inline: 16px; } }
+@media (max-width: 620px) {
+  #daily-quiz { margin-inline: 12px; }
+  #daily-quiz .quiz-line {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 8px;
+    align-items: start;
+    padding: 9px;
+    background-size: auto, auto 82%;
+    background-position: center, right top;
+  }
+  #daily-quiz .quiz-driver { width: 72px; height: 72px; object-position: 60% center; }
+  #daily-quiz [data-quiz=question] { font-size: clamp(15px, var(--quiz-size, 19px), 19px); }
+  #daily-quiz [data-quiz=options] { gap: 1px 8px; }
+  #daily-quiz [data-quiz=reveal] { grid-column: 1 / -1; width: 100%; }
+}
+
+
+/* Desktop answer layout B: preserve original mobile and text-only layouts. */
+#daily-quiz [data-quiz=result] > [data-quiz=message] {display:none;}
+#daily-quiz [data-quiz=links] a:nth-child(2) {background:#15374b;color:#fff;}
+#daily-quiz [data-quiz=links] a:nth-child(3) {background:#164fa0;border-color:#164fa0;color:#fff;}
+#daily-quiz [data-quiz=links] a:nth-child(4) {background:#922344;border-color:#922344;color:#fff;}
+@media (min-width:761px) {
+  #daily-quiz [data-quiz=result]:has(> [data-quiz=answer-figure]:not([hidden])) {
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-rows:auto auto minmax(0,1fr);column-gap:24px;row-gap:12px;align-items:stretch;
+  }
+  #daily-quiz [data-quiz=result]:has(> [data-quiz=answer-figure]:not([hidden])) > [data-quiz=answer-figure] {grid-column:1;grid-row:1 / 4;margin:0;align-self:center;}
+  #daily-quiz [data-quiz=result]:has(> [data-quiz=answer-figure]:not([hidden])) > [data-quiz=answer] {grid-column:2;grid-row:1;text-align:center;font-size:clamp(22px,2.5vw,32px);padding:20px 10px;background:#fff;border:1px solid #c9dfd8;border-radius:12px;box-shadow:0 3px 10px #17434a0c;}
+  #daily-quiz [data-quiz=result]:has(> [data-quiz=answer-figure]:not([hidden])) > [data-quiz=answer]::before {content:"오늘의 정답";display:block;font-size:14px;letter-spacing:.08em;color:#91651c;margin-bottom:5px;}
+  #daily-quiz [data-quiz=result]:has(> [data-quiz=answer-figure]:not([hidden])) > [data-quiz=explanation] {grid-column:2;grid-row:2;}
+  #daily-quiz [data-quiz=result]:has(> [data-quiz=answer-figure]:not([hidden])) > [data-quiz=answer-status] {grid-column:2;grid-row:2;}
+  #daily-quiz [data-quiz=answer-status]:empty {display:none;}
+  #daily-quiz [data-quiz=result]:has(> [data-quiz=answer-figure]:not([hidden])) > [data-quiz=links] {grid-column:2;grid-row:3;display:grid;grid-template-rows:repeat(4,minmax(56px,1fr));gap:12px;margin:0;}
+  #daily-quiz [data-quiz=result]:has(> [data-quiz=answer-figure]:not([hidden])) [data-quiz=links] a {display:flex;justify-content:space-between;align-items:center;padding:15px 18px;font-size:19px;font-weight:800;border-radius:10px;}
+  #daily-quiz [data-quiz=result]:has(> [data-quiz=answer-figure]:not([hidden])) [data-quiz=links] a::after {content:"바로가기 →";font-size:14px;line-height:1.3;border:1px solid currentColor;border-radius:7px;padding:7px 10px;white-space:nowrap;margin-left:8px;}
+  #daily-quiz [data-quiz=links] a.quiz-promotion-link {background:linear-gradient(110deg,#f6dc8d,#e9b945);color:#523407;}
+  #daily-quiz [data-quiz=links] a:hover {filter:brightness(1.08);}
+  #daily-quiz [data-quiz=result]:has(> [data-quiz=answer-figure]:not([hidden])) [data-quiz=answer-download] {display:block;text-align:center;}
+}
+
+@media (max-width:760px){#daily-quiz [data-quiz=links] a::after{content:" 바로가기 →";font-size:11px;white-space:nowrap;}}
+
+/* A real date-specific sales link below the answer image; old quiz links remain unchanged. */
+#daily-quiz a.quiz-vehicle-offer {
+  box-sizing:border-box;display:flex!important;align-items:center;justify-content:center;
+  width:100%;max-width:580px;min-height:52px;margin:8px 0;padding:12px 10px;
+  border:1px solid #c49439;border-radius:10px;background:linear-gradient(110deg,#ffdf89,#f4c45e)!important;
+  color:#352144!important;font-size:18px!important;font-weight:800;line-height:1.4;
+  text-decoration:none;text-align:center;overflow-wrap:anywhere;
+}
+#daily-quiz [data-quiz=links] a.quiz-vehicle-offer::after {content:none!important;}
+#daily-quiz a.quiz-vehicle-offer:hover {filter:brightness(1.08);}
+@media(max-width:620px){#daily-quiz a.quiz-vehicle-offer{font-size:16px!important;min-height:48px;}}
+
+/* Date-specific answer page: a real link covers the full vehicle answer card. */
+body.quiz-direct-page{margin:0;background:#eef3f7;color:#17364b;font-family:system-ui,sans-serif}
+.quiz-direct-header{box-sizing:border-box;padding:13px 16px;background:#123451;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.quiz-direct-header a{color:#fff;text-decoration:none;font-size:20px;font-weight:900}.quiz-direct-header span{font-size:14px;font-weight:700}
+.quiz-direct-page main{max-width:760px;margin:0 auto;padding:10px 0 24px}
+.quiz-direct-notice{background:#fff;border:1px solid #c8dbe6;border-radius:12px;padding:22px 16px;margin:12px;text-align:center}
+.quiz-direct-notice[hidden],#quiz-direct-retry[hidden]{display:none!important}
+.quiz-direct-notice strong{font-size:19px}.quiz-direct-notice p{margin:8px 0 0}
+.quiz-home-link,#quiz-direct-retry{box-sizing:border-box;display:block;margin:12px auto;width:calc(100% - 24px);max-width:580px;min-height:48px;padding:13px;text-align:center;background:#fff;border:1px solid #9dbacb;border-radius:10px;color:#174e6b;font-weight:800;text-decoration:none;cursor:pointer}
+.quiz-direct-page #daily-quiz{max-width:730px}
+.quiz-direct-page #daily-quiz .quiz-line{grid-template-columns:minmax(0,1fr);min-height:0;padding:12px;background:#102d45}
+.quiz-direct-page #daily-quiz .quiz-driver,.quiz-direct-page #daily-quiz [data-quiz=art-detail]{display:none!important}
+.quiz-direct-page #daily-quiz [data-quiz=result]{display:block!important;padding:10px;margin:0 8px 8px}
+.quiz-direct-page #daily-quiz [data-quiz=result][hidden]{display:none!important}
+.quiz-direct-page #daily-quiz [data-quiz=answer]{font-size:clamp(19px,3.8vw,27px);text-align:center;margin:0 0 10px}
+.quiz-direct-page #daily-quiz [data-quiz=answer-figure]{display:block;margin:0 auto 10px;max-width:580px}
+.quiz-direct-page #daily-quiz [data-quiz=answer-figure][hidden]{display:none!important}
+.quiz-direct-page #daily-quiz [data-quiz=answer-zoom]{max-width:100%;width:100%}
+.quiz-direct-page #daily-quiz [data-quiz=answer-image]{width:100%;max-width:100%;max-height:none;height:auto}
+.quiz-direct-page #daily-quiz a.quiz-answer-card-link{display:block;max-width:580px;border-radius:12px;overflow:hidden;text-decoration:none;background:#ffda85;color:#402b0e;border:2px solid #bd8d34;box-sizing:border-box}
+.quiz-direct-page #daily-quiz a.quiz-answer-card-link[hidden]{display:none!important}
+.quiz-direct-page #daily-quiz [data-quiz=answer-offer-label]{display:block;padding:13px 8px;text-align:center;font-size:clamp(17px,4.3vw,21px);font-weight:900}
+.quiz-direct-page #daily-quiz a.quiz-answer-card-link:focus-visible{outline:3px solid #0c6380;outline-offset:2px}
+.quiz-direct-page #daily-quiz [data-quiz=answer-figure] figcaption{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.quiz-direct-page #daily-quiz [data-quiz=links]{display:flex!important;flex-wrap:wrap;gap:7px;margin-top:11px}
+.quiz-direct-page #daily-quiz [data-quiz=links] a{flex:1 1 135px;text-align:center;font-size:14px;padding:10px;min-height:48px;box-sizing:border-box}
+.quiz-direct-page #daily-quiz [data-quiz=links] a::after{content:none!important}
+</style></head>
+<body class="quiz-direct-page" data-quiz-direct><div style="background:#fff0cb;color:#785300;padding:12px;text-align:center;font-weight:bold">독립 모의 테스트 · 실제 운영과 연결되지 않음</div><header class="quiz-direct-header"><a href="/" aria-label="하모니렌트카 홈페이지">하모니렌트카</a><span>꼬미의 오늘의 정답</span></header><nav style="display:flex;justify-content:center;flex-wrap:wrap;gap:7px;padding:10px"><a href="?quiz=2026-12-24&amp;case=vehicle">24일 차량 퀴즈</a> · <a href="?quiz=2026-12-25&amp;case=vehicle">25일 다른 차량</a> · <a href="?quiz=2026-12-24&amp;case=general">일반 퀴즈</a> · <a href="?quiz=2026-12-24&amp;case=before">공개 전</a> · <a href="?quiz=2026-12-24&amp;case=missing">미등록</a> · <a href="?quiz=2026-12-24&amp;case=noart">텍스트 정답</a></nav><main><section id="quiz-direct-notice" class="quiz-direct-notice" role="status"><strong>정답을 확인하는 중입니다.</strong><p>잠시만 기다려 주세요.</p></section><section id="daily-quiz" aria-labelledby="daily-quiz-title" hidden>
+  <div class="quiz-line">
+    <img class="quiz-driver" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="자동차 운전석의 꼬미" width="306" height="212" decoding="async">
+    <div class="quiz-copy">
+      <h2 id="daily-quiz-title">꼬미의 오늘의 퀴즈 <time data-quiz="date"></time></h2>
+      <p data-quiz="question"></p>
+      <ol data-quiz="options" aria-label="선택지" hidden></ol>
+    </div>
+    <button data-quiz="reveal" type="button" aria-controls="daily-quiz-answer" aria-expanded="false">정답 및 해설 확인 <span aria-hidden="true">→</span></button>
+  </div>
+  <p data-quiz="status" role="status"></p>
+  <details data-quiz="art-detail" hidden><summary>홍보 이미지 보기</summary>
+    <img data-quiz="art" alt="이 날짜에 등록된 홍보 이미지">
+    <p data-quiz="art-status" role="status"></p>
+  </details>
+  <div data-quiz="result" id="daily-quiz-answer" aria-live="polite" hidden>
+    <strong data-quiz="answer"></strong><p data-quiz="explanation"></p>
+    <p data-quiz="answer-status" role="status"></p>
+    <figure data-quiz="answer-figure" hidden>
+      <button data-quiz="answer-zoom" type="button" aria-label="정답 및 해설 이미지 확대">
+        <img data-quiz="answer-image" alt="등록된 정답 및 해설 이미지">
+      </button>
+      <a data-quiz="answer-offer-card" class="quiz-answer-card-link" hidden><span data-quiz="answer-offer-label"></span></a>
+      <figcaption><button data-quiz="answer-zoom-secondary" type="button" hidden>정답 이미지 확대</button> <a data-quiz="answer-download">정답 이미지 다운로드</a></figcaption>
+    </figure>
+    <p data-quiz="message"></p>
+    <div data-quiz="links"></div>
+  </div>
+  <dialog data-quiz="answer-dialog" aria-label="정답 및 해설 이미지 확대">
+    <form method="dialog"><button type="submit" autofocus>닫기</button></form>
+    <img data-quiz="answer-large" alt="확대한 정답 및 해설 이미지">
+  </dialog>
+</section>
+<button type="button" id="quiz-direct-retry" hidden>다시 확인하기</button><a href="/" class="quiz-home-link">하모니렌트카 홈페이지 전체 보기 →</a></main><script type="module">const demoQuery=new URLSearchParams(location.search);
+const demoDate=demoQuery.get('quiz')||'2026-12-24';
+const demoCase=demoQuery.get('case')||'vehicle';
+const demoAfter=demoCase!=='before';
+const RealDate=globalThis.Date;
+class PreviewDate extends RealDate{static now(){return RealDate.parse(demoDate+'T'+(demoAfter?'08:00:00':'06:59:00')+'+09:00')}}
+const Date=PreviewDate;
+const demoVehicle=demoDate==='2026-12-25'?'포터':'레이';
+const demoArt=demoCase==='noart'?null:'11111111-1111-1111-1111-111111111111.png';
+const demoRow={date:demoDate,revision:'demo-1',question:'독립 테스트 퀴즈: 등록한 날짜의 정보가 나타납니다.',answer:demoCase==='general'?'일반 상식 퀴즈 정답 (테스트)':demoVehicle+' (테스트 차량)',explanation:'이 화면은 기능을 확인하기 위한 모의 데이터입니다. 실제 퀴즈·정답과 운영 저장소에 연결되지 않습니다.',answerArt:demoArt,links:demoCase==='general'?{}:{vehicleOffer:demoVehicle}};
+const escapeXml=s=>String(s).replace(/[<>&]/g,'');
+function mockImage(){let text=escapeXml(demoRow.answer);const svg='<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1200" viewBox="0 0 960 1200"><rect width="960" height="1200" rx="30" fill="#412040"/><rect x="45" y="45" width="870" height="1110" rx="28" fill="#fff7e9"/><text x="480" y="180" font-family="sans-serif" font-size="54" font-weight="bold" fill="#412040" text-anchor="middle">꼬미의 정답 전용 화면</text><text x="480" y="380" font-family="sans-serif" font-size="45" font-weight="bold" fill="#234e57" text-anchor="middle">'+text+'</text><text x="480" y="470" font-family="sans-serif" font-size="38" fill="#412040" text-anchor="middle">'+demoDate+'</text><rect x="100" y="700" width="760" height="240" rx="22" fill="#dbeae5"/><text x="480" y="800" font-family="sans-serif" font-size="36" fill="#17434a" text-anchor="middle">독립 기능 테스트 이미지</text><text x="480" y="860" font-family="sans-serif" font-size="29" fill="#17434a" text-anchor="middle">실제 운영 데이터 미연결</text><text x="480" y="1040" font-family="sans-serif" font-size="37" font-weight="bold" fill="#412040" text-anchor="middle">'+(demoCase==='general'?'이미지 확대 가능':'이 이미지 자체를 클릭하세요!')+'</text></svg>';return new Blob([svg],{type:'image/svg+xml'})}
+function createClient(){return {rpc:async(name,args)=>({data:demoCase==='missing'?null:demoRow}),storage:{from:()=>({download:async()=>demoCase==='error'?{error:{message:'mock error'}}:{data:mockImage()}})}}}
+const themes={
+  christmas:{label:'크리스마스 트리',badge:'꼬미와 함께하는 크리스마스',accent:'#8a302f',panel:'#fcf1e8'},
+  santa:{label:'산타가 지나간 밤',badge:'꼬미와 산타의 겨울밤',accent:'#244373',panel:'#eef3ff'},
+  rudolph:{label:'루돌프의 숲',badge:'꼬미와 루돌프의 숲길',accent:'#775222',panel:'#fff1d9'},
+  winter:{label:'겨울 드라이브',badge:'꼬미의 눈 내린 드라이브',accent:'#196268',panel:'#e8f6f7'},
+};
+const themeNames=Object.keys(themes);
+const themeFor=(name,index=0)=>themeNames.includes(name)?name:themeNames[index%themeNames.length];
+const assetKey=value=>typeof value==='string'&&/^[0-9a-f-]{36}\.(?:webp|png|jpg)$/.test(value)?value:'';
+const mascot = '/quiz/kkomi.webp';
+const linkTargets = {
+  promotion: ['특별 프로모션', '/#campaignDisplay'],
+  prices: ['통합 가격표', '/lowest/'],
+  recommended: ['신차 재고 확인', '/newcars/'],
+  inventory: ['중고차 재고 확인', '/cars/']
+};
+const initial = {
+  visible: false, image: mascot, message: '', entries: [],
+  style: {size: 19, color: '#17434a', background: '#edf7f4'},
+  links: Object.fromEntries(Object.entries(linkTargets).map(([key,[,url]])=>[key,url]))
+};
+const dayMs = 86400000;
+const limit = 400;
+const color = (value, fallback) => /^#[a-f0-9]{6}$/i.test(value || '') ? value : fallback;
+function dateNumber(date) {
+  const time = /^\d{4}-\d{2}-\d{2}$/.test(date) ? Date.parse(date+'T00:00:00Z') : NaN;
+  if (!Number.isFinite(time) || new Date(time).toISOString().slice(0,10) !== date) throw Error('날짜 형식을 확인하세요.');
+  return time / dayMs;
+}
+function activeEntry(entries, now = Date.now()) {
+  const cutoff = Math.floor((Number(now)+9*3600000)/dayMs);
+  return entries.filter(x => {
+    const n = dateNumber(x.date);
+    return x.enabled !== false && ![0,6].includes(new Date(n*dayMs).getUTCDay()) && n <= cutoff && n >= cutoff-4;
+  }).sort((a,b)=>b.date.localeCompare(a.date))[0];
+}
+function safeLink(value, fallback='') {
+  try {
+    const s=String(value||'').trim();
+    if (s.startsWith('/') && !s.startsWith('//') && !/[\\\s]/.test(s)) return s;
+    const u=new URL(s);
+    return u.protocol==='https:'&&!u.username&&!u.password ? u.href : fallback;
+  } catch {return fallback;}
+}
+// The reveal RPC already returns per-date entry.links when present.
+function vehicleOfferUrl(value,view='all'){
+  const text=String(value||'').trim();
+  if(!text)return '';
+  if(text.length>500||/[\u0000-\u001f\u007f\\]/.test(text))return '';
+  const routes=new Set(['/lowest','/lowest/','/lowest/index.html','/newcars','/newcars/','/newcars/index.html','/cars','/cars/','/cars/index.html','/newlease','/newlease/','/newlease/index.html','/usedlease','/usedlease/','/usedlease/index.html','/used612','/used612/','/used612/index.html']);
+  const origin='https://preview.invalid';
+  if(text.startsWith('/')||/^[a-z][a-z0-9+.-]*:/i.test(text)){
+    if(text.startsWith('//'))return '';
+    try{
+      const url=new URL(text,origin);
+      if(url.origin!==origin||url.username||url.password||!routes.has(url.pathname))return '';
+      return url.pathname+url.search+url.hash;
+    }catch{return ''}
+  }
+  if(text.length>80||!/^[가-힣a-z0-9][가-힣a-z0-9\s-]*$/i.test(text))return '';
+  const params=new URLSearchParams({q:text});
+  if(['new-rent','used-rent','used-all'].includes(view))params.set('view',view);
+  return '/lowest/?'+params.toString();
+}
+function vehicleOfferFields(value){
+  const url=vehicleOfferUrl(value);
+  if(!url)return {value:'',view:'all'};
+  const u=new URL(url,'https://preview.invalid');
+  if(['/lowest','/lowest/','/lowest/index.html'].includes(u.pathname)&&u.searchParams.has('q')&&!u.hash&&[...u.searchParams.keys()].every(k=>k==='q'||k==='view')){
+    const value=u.searchParams.get('q'),view=u.searchParams.get('view')||'all';
+    if(['all','new-rent','used-rent','used-all'].includes(view)&&vehicleOfferUrl(value,view))return {value,view};
+  }
+  return {value:url,view:'all'};
+}
+function withVehicleOffer(entry,globalLinks,value,view='all'){
+  const next={...entry};
+  const text=String(value||'').trim(),offer=vehicleOfferUrl(text,view);
+  if(text&&!offer)throw Error('차종명 또는 하모니렌트카 내부 가격표 주소를 입력하세요.');
+  const old=entry.links&&typeof entry.links==='object'&&!Array.isArray(entry.links)?entry.links:null;
+  if(offer){
+    next.links=old?{...old,vehicleOffer:offer}:{...globalLinks,_vehicleOfferInherited:true,vehicleOffer:offer};
+  }else if(old){
+    if(old._vehicleOfferInherited===true)delete next.links;
+    else {next.links={...old};delete next.links.vehicleOffer;}
+  }
+  return next;
+}
+function refreshVehicleOfferLinks(entries,globalLinks){
+  return entries.map(entry=>{
+    if(entry.links?._vehicleOfferInherited!==true)return entry;
+    const offer=vehicleOfferUrl(entry.links.vehicleOffer);
+    if(!offer){const next={...entry};delete next.links;return next;}
+    return {...entry,links:{...globalLinks,_vehicleOfferInherited:true,vehicleOffer:offer}};
+  });
+}
+function styleOf(value={}) {
+  return {size:Math.max(14,Math.min(26,Number(value?.size)||19)),color:color(value?.color,initial.style.color), background:color(value?.background,initial.style.background)};
+}
+function mergeEntries(existing, incoming) {
+  const records = new Map(existing.map(x=>[x.date,x]));
+  const dates = new Set();
+  for (const row of incoming) {
+    const n=dateNumber(row.date);
+    if ([0,6].includes(new Date(n*dayMs).getUTCDay())) throw Error(row.date+'은 주말입니다.');
+    if(dates.has(row.date)) throw Error(row.date+' 날짜가 중복됩니다.');
+    dates.add(row.date);
+    const next={date:row.date,enabled:row.enabled!==false,theme:themeFor(row.theme)};
+    const story=String(row.story||'').trim();
+    if(story.length>40)throw Error(row.date+'의 카드 이야기는 40자 이하여야 합니다.');
+    if(story)next.story=story;
+    const art=assetKey(row.art);
+    if(art)next.art=art;
+    const answerArt=assetKey(row.answerArt);
+    if(answerArt)next.answerArt=answerArt;
+    for (const [key,max] of [['question',110],['answer',100],['explanation',450]]) {
+      const value=String(row[key]||'').trim();
+      if(!value||value.length>max) throw Error(row.date+'의 '+{question:'문제',answer:'정답',explanation:'해설'}[key]+'을 확인하세요.');
+      next[key]=value;
+    }
+    records.set(row.date,next);
+  }
+  if(records.size>limit) throw Error('일정은 최대 '+limit+'건까지 저장할 수 있습니다.');
+  const rows=[...records.values()].sort((a,b)=>a.date.localeCompare(b.date));
+  const last=new Map();
+  for(const row of rows){
+    const question=row.question.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+    if(!question) throw Error(row.date+'의 문제 문구를 확인하세요.');
+    const n=dateNumber(row.date);
+    if(last.has(question) && n-last.get(question)<30) throw Error(row.date+'의 문제가 최근 30일 일정과 중복됩니다.');
+    last.set(question,n);
+  }
+  return rows;
+}
+function safeImage(value){
+  return /^data:image\/webp;base64,[a-zA-Z0-9+/=]{1,300000}$/.test(value||'') ? value : safeLink(value,mascot);
+}
+
+const artworkBucket='harmony-quiz-art';
+const answerArtworkBucket='harmony-quiz-answer-art';
+const artworkTypes={webp:'image/webp',png:'image/png',jpg:'image/jpeg'};
+const artworkType=key=>artworkTypes[assetKey(key).split('.').at(-1)];
+
+const root=document.getElementById('daily-quiz');
+const client=createClient();
+const $=id=>root.querySelector('[data-quiz='+id+']');
+const query=demoDate;
+const timestamp=query&&/^\d{4}-\d{2}-\d{2}$/.test(query)?Date.parse(query+'T00:00:00Z'):NaN;
+const requested=Number.isFinite(timestamp)&&new Date(timestamp).toISOString().slice(0,10)===query?query:null;
+let date, revision, refreshId=0, interaction=0, artKey, artUrl, artRequest=0;
+let answerUrl, offerLink;
+const direct=!!document.body?.hasAttribute('data-quiz-direct');
+const notice=direct?document.getElementById('quiz-direct-notice'):null;
+const retry=direct?document.getElementById('quiz-direct-retry'):null;
+let autoKey=null;
+const publicAt=requested?Date.parse(requested+'T07:00:00+09:00'):NaN;
+function directNotice(title,description='',canRetry=false){
+  if(!notice)return;
+  notice.querySelector('strong').textContent=title;
+  notice.querySelector('p').textContent=description;
+  notice.hidden=false;
+  retry.hidden=!canRetry;
+}
+function resetDirectCard(){
+  if(!direct)return;
+  const card=$('answer-offer-card');
+  $('answer-zoom').append($('answer-image'));
+  $('answer-zoom').hidden=false;
+  $('answer-zoom-secondary').hidden=true;
+  card.hidden=true;card.removeAttribute('href');$('answer-offer-label').textContent='';
+}
+function renderVehicleOffer(raw){
+  offerLink?.remove();offerLink=null;
+  const href=vehicleOfferUrl(raw);if(!href)return;
+  const params=new URL(href,location.origin).searchParams;
+  const model=String(params.get('q')||params.get('promo')||'').normalize('NFC').trim();
+  const isModel=/^[가-힣a-z0-9][가-힣a-z0-9\s-]{0,34}$/i.test(model)&&!/^\d{2,3}[가-힣]\d{4}$/.test(model.replace(/\s/g,''));
+  const a=document.createElement('a');a.className='quiz-vehicle-offer';a.href=href;a.textContent=(isModel?model:'차량')+' 견적·재고 확인하기 →';
+  $('links').append(a);offerLink=a;
+}
+async function read(args) {
+  const rpc=args.p_reveal?'harmony_quiz_reveal_with_image':'harmony_quiz_current';
+  const {data,error}=await client.rpc(rpc,args.p_reveal?{p_day:args.p_day}:args);
+  if(error)throw Error(error.message);
+  return data;
+}
+const reset=()=>{
+  offerLink?.remove();offerLink=null;
+  resetDirectCard();
+  $('answer-dialog').close();
+  $('answer-figure').hidden=true;
+  $('answer-image').removeAttribute('src');
+  $('answer-large').removeAttribute('src');
+  $('answer-download').removeAttribute('href');
+  $('answer-status').textContent='';
+  $('explanation').hidden=false;
+  if(answerUrl){URL.revokeObjectURL(answerUrl);answerUrl=null;}
+  $('result').hidden=true;
+  $('reveal').hidden=false;
+  $('reveal').setAttribute('aria-expanded','false');
+  $('status').textContent='';
+};
+function renderQuestion(question){
+  const [prompt,...options]=question.split(/\s+(?=[①②③④⑤]\s*)/);
+  $('question').textContent=prompt;
+  $('options').hidden=!options.length;
+  $('options').replaceChildren(...options.map(option=>{
+    const li=document.createElement('li');
+    li.textContent=option;
+    return li;
+  }));
+}
+async function refresh(){
+  const id=++refreshId;
+  if(direct && !requested){root.hidden=true;directNotice('퀴즈 날짜를 확인해 주세요.','관리자에서 복사한 날짜별 정답 링크를 이용해 주세요.');return;}
+  if(direct && Date.now()<publicAt){
+    root.hidden=true;directNotice(requested+' 정답은 오전 7시에 공개됩니다.','공개 시간이 되면 자동으로 정답을 불러옵니다.');return;
+  }
+  try{
+    const quiz=await read({p_reveal:false,p_day:requested});
+    if(id!==refreshId)return;
+    if(!quiz||(direct&&quiz.date!==requested)){date=null;autoKey=null;interaction++;reset();setArtwork(null);root.hidden=true;directNotice('해당 날짜의 퀴즈가 아직 등록되지 않았습니다.','잠시 후 다시 확인해 주세요.',true);return;}
+    if(date!==quiz.date||revision!==quiz.revision){interaction++;reset();}
+    date=quiz.date;
+    revision=quiz.revision;
+    setArtwork(quiz.art||null);
+    $('date').textContent=date;
+    renderQuestion(quiz.question);
+    const style=styleOf(quiz.style);
+    root.style.setProperty('--quiz-color',style.color);
+    root.style.setProperty('--quiz-background',style.background);
+    root.style.setProperty('--quiz-size',style.size+'px');
+    root.hidden=false;
+    if(direct){
+      const key=date+'|'+String(revision??'');
+      if(autoKey!==key){notice.hidden=true;retry.hidden=true;autoKey=key;await revealAnswer();}
+      else if(!$('result').hidden){notice.hidden=true;retry.hidden=true;}
+    }
+  }catch{
+    if(direct)directNotice('퀴즈를 불러오지 못했습니다.','잠시 후 다시 확인해 주세요.',true);
+    // The customer homepage still works if quiz storage is unavailable.
+  }
+}
+function setArtwork(key){
+  if(key===artKey)return;
+  artKey=key;
+  artRequest++;
+  if(artUrl){URL.revokeObjectURL(artUrl);artUrl=null;}
+  $('art').removeAttribute('src');
+  $('art-status').textContent='';
+  $('art-detail').open=false;
+  $('art-detail').hidden=!artworkType(key);
+}
+$('art-detail').addEventListener('toggle',async()=>{
+  const key=artKey;
+  if(!$('art-detail').open||artUrl||!artworkType(key))return;
+  const token=++artRequest;
+  try{
+    const {data,error}=await client.storage.from(artworkBucket).download(key);
+    if(token!==artRequest)return;
+    if(error)throw error;
+    artUrl=URL.createObjectURL(new Blob([data],{type:artworkType(key)}));
+    $('art').src=artUrl;
+    $('art-status').textContent='';
+  }catch{if(token===artRequest)$('art-status').textContent='이미지를 불러오지 못했습니다. 다시 열어 주세요.';}
+});
+async function showAnswerImage(key,shownDate,id){
+  const type=artworkType(key);
+  if(!type)return;
+  const image=$('answer-image');
+  $('answer-status').textContent='정답 이미지를 불러오는 중입니다.';
+  try{
+    const {data,error}=await client.storage.from(answerArtworkBucket).download(key);
+    if(id!==interaction)return;
+    if(error||!data)throw Error('정답 이미지 조회 실패');
+    answerUrl=URL.createObjectURL(new Blob([data],{type:data.type||type}));
+    image.src=answerUrl;
+    await image.decode();
+    if(id!==interaction)return;
+    $('answer-large').src=answerUrl;
+    $('answer-download').href=answerUrl;
+    $('answer-download').download='kkomi-answer-'+shownDate+'.'+key.split('.').at(-1);
+    $('answer-figure').hidden=false;
+    if(offerLink&&direct){
+      const card=$('answer-offer-card'),label=$('answer-offer-label');
+      card.href=offerLink.href;card.setAttribute('aria-label',offerLink.textContent);
+      label.textContent=offerLink.textContent;card.insertBefore(image,label);
+      $('answer-zoom').hidden=true;$('answer-zoom-secondary').hidden=false;
+      card.hidden=false;offerLink.remove();
+    }else if(offerLink)$('answer-figure').insertBefore(offerLink,$('answer-figure').querySelector('figcaption'));
+    $('answer-status').textContent='';
+  }catch{
+    if(id!==interaction)return;
+    if(answerUrl){URL.revokeObjectURL(answerUrl);answerUrl=null;}
+    image.removeAttribute('src');
+    $('explanation').hidden=false;
+    $('answer-status').textContent='정답 이미지를 불러오지 못했습니다. 아래 텍스트 해설을 확인해 주세요.';
+  }
+}
+$('answer-zoom').addEventListener('click',()=>{
+  if(answerUrl)$('answer-dialog').showModal();
+});
+if(direct)$('answer-zoom-secondary').addEventListener('click',()=>{
+  if(answerUrl)$('answer-dialog').showModal();
+});
+async function revealAnswer(){
+  if(direct&&(!requested||date!==requested||Date.now()<publicAt))return;
+  const btn=$('reveal'), shownDate=date, id=++interaction;
+  btn.disabled=true;
+  try{
+    const quiz=await read({p_reveal:true,p_day:shownDate});
+    if(id!==interaction)return;
+    if(!quiz||(direct&&quiz.date!==requested)){
+      if(direct){directNotice('정답이 아직 공개되지 않았습니다.','잠시 후 다시 확인해 주세요.',true);return;}
+      await refresh();return;
+    }
+    $('answer').textContent=quiz.answer;
+    $('explanation').textContent=quiz.explanation;
+    $('explanation').hidden=!!artworkType(quiz.answerArt);
+    $('message').textContent=quiz.message||'';
+    $('links').replaceChildren(...Object.entries(linkTargets).map(([key,[label,fallback]])=>{
+      const link=document.createElement('a');
+      link.textContent=label;
+      link.href=safeLink(quiz.links?.[key],fallback);
+      if(key==='promotion'){
+        link.className='quiz-promotion-link';
+        link.textContent='오늘의 신차 최저가';
+        link.href='/lowest/?view=new-rent';
+      }
+      if(key==='prices'){
+        link.textContent='오늘의 중고차 최저가';
+        link.href='/lowest/?view=used-all';
+      }
+      return link;
+    }));
+    renderVehicleOffer(quiz.links?.vehicleOffer);
+    $('result').hidden=false;
+    btn.setAttribute('aria-expanded','true');
+    btn.hidden=true;
+    void showAnswerImage(quiz.answerArt,shownDate,id);
+  }catch{$('status').textContent='정답을 불러오지 못했습니다. 다시 시도해 주세요.';if(direct)directNotice('정답을 불러오지 못했습니다.','다시 확인하기를 눌러 주세요.',true);}
+  finally{btn.disabled=false;}
+}
+$('reveal').addEventListener('click',revealAnswer);
+if(direct)retry.addEventListener('click',()=>{autoKey=null;void refresh();});
+await refresh();
+function refreshIfVisible(){if(!document.hidden)void refresh();}
+// Align refreshes to the minute so a visible tab can switch at Korean midnight.
+setTimeout(()=>{
+  refreshIfVisible();
+  setInterval(refreshIfVisible,60000);
+},60000-Date.now()%60000);
+document.addEventListener('visibilitychange',refreshIfVisible);
+</script></body></html>
