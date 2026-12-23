@@ -18,7 +18,22 @@ const read=c=>c?.textContent.trim()||'확인 필요';
 const cleanPlate=c=>[...c.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim()||'확인 필요';
 const fact=(k,v)=>{const n=el('div','h-mobile-card-fact');n.append(el('dt','',k),el('dd','',v));return n};
 // Resolve rowspan across all columns; abort on unexpected shape rather than hide original data.
+function expandComparison(table){
+ if(!product.endsWith('lease')||table.dataset.hLeaseComparison!=='1')return null;
+ const headers=[...table.querySelectorAll('thead th')].map(h=>h.textContent.trim());
+ if(headers.length!==10||headers.slice(0,8).some((h,i)=>h!==expected[i])||headers[8]!=='48·60개월 조건 비교'||headers[9]!==expected[12])return null;
+ const out=[];
+ for(const row of table.querySelectorAll('tbody tr')){
+  if(row.cells.length!==10||[...row.cells].some(c=>c.rowSpan!==1||c.colSpan!==1))return null;
+  const list=row.cells[8].querySelector('.h-lease-term-list');
+  if(!list||!list.querySelector('.h-lease-term'))return null;
+  const cells=[...Array.from(row.cells).slice(0,8),null,null,null,null,row.cells[9]];
+  out.push({row,cells,comparison:list});
+ }
+ return out.length?out:null;
+}
 function expand(table){
+ if(table.dataset.hLeaseComparison==='1')return expandComparison(table);
  if(table.querySelectorAll('thead th').length!==13||![...table.querySelectorAll('thead th')].every((h,i)=>h.textContent.trim()===expected[i]))return null;
  const active=Array(13).fill(null);const out=[];
  for(const row of table.querySelectorAll('tbody tr')){
@@ -39,7 +54,7 @@ function expand(table){
 }
 function clearSelection(){if(selected){selected.classList.remove('h-mobile-selected-row');if(selected.dataset.hMobileAddedTabindex==='1'){selected.removeAttribute('tabindex');delete selected.dataset.hMobileAddedTabindex}selected=null}}
 function clearCards(){for(const {wrap,cards} of covered){wrap.classList.remove('h-mobile-card-covered');cards.remove()}covered=[]}
-function makeCard({row,cells:c},wrap){
+function makeCard({row,cells:c,comparison},wrap){
  const card=el('article','h-mobile-card h-mobile-'+category[0]);
  const top=el('div','h-mobile-card-top');top.append(el('span','h-mobile-card-badge',category[1]),el('span','h-mobile-card-plate',cleanPlate(c[0])));
  const model=read(c[3]);let brand='',modelName='';
@@ -55,10 +70,15 @@ function makeCard({row,cells:c},wrap){
  if(annotation.childNodes.length)card.append(annotation);
  const facts=el('dl','h-mobile-card-facts');
  if(isUsed)facts.append(fact('연식',read(c[1])),fact('현재 주행거리',read(c[6])));
- facts.append(fact('보증금',read(c[8])),fact('계약기간',read(c[9])));card.append(facts);
- const monthly=el('div','h-mobile-card-monthly');monthly.append(el('span','',product.endsWith('lease')?'월 리스료':'월 렌트료'),el('strong','',read(c[10])));card.append(monthly);
+ if(comparison){
+  if(isUsed)card.append(facts);
+  card.append(comparison.cloneNode(true));
+ }else{
+  facts.append(fact('보증금',read(c[8])),fact('계약기간',read(c[9])));card.append(facts);
+  const monthly=el('div','h-mobile-card-monthly');monthly.append(el('span','',product.endsWith('lease')?'월 리스료':'월 렌트료'),el('strong','',read(c[10])));card.append(monthly);
+ }
  const options=el('div','h-mobile-card-options');options.append(el('div','h-mobile-card-options-label','옵션'),el('p','h-mobile-card-options-value',read(c[12])));card.append(options);
- const btn=el('button','h-mobile-card-detail','상세보기');btn.type='button';btn.setAttribute('aria-label',title+' '+read(c[9])+' 기존 상세 가격표 보기');
+ const btn=el('button','h-mobile-card-detail','상세보기');btn.type='button';btn.setAttribute('aria-label',title+' '+(comparison?'계약기간별 비교':read(c[9]))+' 기존 상세 가격표 보기');
  btn.onclick=()=>{choose('detail');if(!row.isConnected)return;selected=row;row.classList.add('h-mobile-selected-row');if(!row.hasAttribute('tabindex')){row.tabIndex=-1;row.dataset.hMobileAddedTabindex='1'}row.scrollIntoView({block:'center',inline:'nearest'});row.focus({preventScroll:true})};card.append(btn);return card;
 }
 const observer=new MutationObserver(()=>{if(media.matches&&mode==='simple')sync()});
