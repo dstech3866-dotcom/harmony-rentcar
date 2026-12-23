@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>꼬미의 오늘의 정답 | 하모니렌트카</title><meta name="robots" content="noindex"><meta name="description" content="날짜별 꼬미 퀴즈 정답과 차량 견적·재고를 확인하세요."><link rel="stylesheet" href="/quiz/customer.css"></head>
+<body class="quiz-direct-page" data-quiz-direct><header class="quiz-direct-header"><a href="/" aria-label="하모니렌트카 홈페이지">하모니렌트카</a><span>꼬미의 오늘의 정답</span></header><main><section id="quiz-direct-notice" class="quiz-direct-notice" role="status"><strong>정답을 확인하는 중입니다.</strong><p>잠시만 기다려 주세요.</p></section><section id="daily-quiz" aria-labelledby="daily-quiz-title" hidden>
+  <div class="quiz-line">
+    <img class="quiz-driver" src="/quiz/kkomi-driving.webp" alt="자동차 운전석의 꼬미" width="306" height="212" decoding="async">
+    <div class="quiz-copy">
+      <h2 id="daily-quiz-title">꼬미의 오늘의 퀴즈 <time data-quiz="date"></time></h2>
+      <p data-quiz="question"></p>
+      <ol data-quiz="options" aria-label="선택지" hidden></ol>
+    </div>
+    <button data-quiz="reveal" type="button" aria-controls="daily-quiz-answer" aria-expanded="false">정답 및 해설 확인 <span aria-hidden="true">→</span></button>
+  </div>
+  <p data-quiz="status" role="status"></p>
+  <details data-quiz="art-detail" hidden><summary>홍보 이미지 보기</summary>
+    <img data-quiz="art" alt="이 날짜에 등록된 홍보 이미지">
+    <p data-quiz="art-status" role="status"></p>
+  </details>
+  <div data-quiz="result" id="daily-quiz-answer" aria-live="polite" hidden>
+    <strong data-quiz="answer"></strong><p data-quiz="explanation"></p>
+    <p data-quiz="answer-status" role="status"></p>
+    <figure data-quiz="answer-figure" hidden>
+      <button data-quiz="answer-zoom" type="button" aria-label="정답 및 해설 이미지 확대">
+        <img data-quiz="answer-image" alt="등록된 정답 및 해설 이미지">
+      </button>
+      <a data-quiz="answer-offer-card" class="quiz-answer-card-link" hidden><span data-quiz="answer-offer-label"></span></a>
+      <figcaption><button data-quiz="answer-zoom-secondary" type="button" hidden>정답 이미지 확대</button> <a data-quiz="answer-download">정답 이미지 다운로드</a></figcaption>
+    </figure>
+    <p data-quiz="message"></p>
+    <div data-quiz="links"></div>
+  </div>
+  <dialog data-quiz="answer-dialog" aria-label="정답 및 해설 이미지 확대">
+    <form method="dialog"><button type="submit" autofocus>닫기</button></form>
+    <img data-quiz="answer-large" alt="확대한 정답 및 해설 이미지">
+  </dialog>
+</section>
+<button type="button" id="quiz-direct-retry" hidden>다시 확인하기</button><a href="/" class="quiz-home-link">하모니렌트카 홈페이지 전체 보기 →</a></main><script type="module" src="/quiz/customer.js"></script></body></html>

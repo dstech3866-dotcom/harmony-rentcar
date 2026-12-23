@@ -141,3 +141,31 @@
 #daily-quiz [data-quiz=links] a.quiz-vehicle-offer::after {content:none!important;}
 #daily-quiz a.quiz-vehicle-offer:hover {filter:brightness(1.08);}
 @media(max-width:620px){#daily-quiz a.quiz-vehicle-offer{font-size:16px!important;min-height:48px;}}
+
+/* Date-specific answer page: a real link covers the full vehicle answer card. */
+body.quiz-direct-page{margin:0;background:#eef3f7;color:#17364b;font-family:system-ui,sans-serif}
+.quiz-direct-header{box-sizing:border-box;padding:13px 16px;background:#123451;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.quiz-direct-header a{color:#fff;text-decoration:none;font-size:20px;font-weight:900}.quiz-direct-header span{font-size:14px;font-weight:700}
+.quiz-direct-page main{max-width:760px;margin:0 auto;padding:10px 0 24px}
+.quiz-direct-notice{background:#fff;border:1px solid #c8dbe6;border-radius:12px;padding:22px 16px;margin:12px;text-align:center}
+.quiz-direct-notice[hidden],#quiz-direct-retry[hidden]{display:none!important}
+.quiz-direct-notice strong{font-size:19px}.quiz-direct-notice p{margin:8px 0 0}
+.quiz-home-link,#quiz-direct-retry{box-sizing:border-box;display:block;margin:12px auto;width:calc(100% - 24px);max-width:580px;min-height:48px;padding:13px;text-align:center;background:#fff;border:1px solid #9dbacb;border-radius:10px;color:#174e6b;font-weight:800;text-decoration:none;cursor:pointer}
+.quiz-direct-page #daily-quiz{max-width:730px}
+.quiz-direct-page #daily-quiz .quiz-line{grid-template-columns:minmax(0,1fr);min-height:0;padding:12px;background:#102d45}
+.quiz-direct-page #daily-quiz .quiz-driver,.quiz-direct-page #daily-quiz [data-quiz=art-detail]{display:none!important}
+.quiz-direct-page #daily-quiz [data-quiz=result]{display:block!important;padding:10px;margin:0 8px 8px}
+.quiz-direct-page #daily-quiz [data-quiz=result][hidden]{display:none!important}
+.quiz-direct-page #daily-quiz [data-quiz=answer]{font-size:clamp(19px,3.8vw,27px);text-align:center;margin:0 0 10px}
+.quiz-direct-page #daily-quiz [data-quiz=answer-figure]{display:block;margin:0 auto 10px;max-width:580px}
+.quiz-direct-page #daily-quiz [data-quiz=answer-figure][hidden]{display:none!important}
+.quiz-direct-page #daily-quiz [data-quiz=answer-zoom]{max-width:100%;width:100%}
+.quiz-direct-page #daily-quiz [data-quiz=answer-image]{width:100%;max-width:100%;max-height:none;height:auto}
+.quiz-direct-page #daily-quiz a.quiz-answer-card-link{display:block;max-width:580px;border-radius:12px;overflow:hidden;text-decoration:none;background:#ffda85;color:#402b0e;border:2px solid #bd8d34;box-sizing:border-box}
+.quiz-direct-page #daily-quiz a.quiz-answer-card-link[hidden]{display:none!important}
+.quiz-direct-page #daily-quiz [data-quiz=answer-offer-label]{display:block;padding:13px 8px;text-align:center;font-size:clamp(17px,4.3vw,21px);font-weight:900}
+.quiz-direct-page #daily-quiz a.quiz-answer-card-link:focus-visible{outline:3px solid #0c6380;outline-offset:2px}
+.quiz-direct-page #daily-quiz [data-quiz=answer-figure] figcaption{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.quiz-direct-page #daily-quiz [data-quiz=links]{display:flex!important;flex-wrap:wrap;gap:7px;margin-top:11px}
+.quiz-direct-page #daily-quiz [data-quiz=links] a{flex:1 1 135px;text-align:center;font-size:14px;padding:10px;min-height:48px;box-sizing:border-box}
+.quiz-direct-page #daily-quiz [data-quiz=links] a::after{content:none!important}

@@ -26,6 +26,15 @@ export default async (_request: Request, context: any) => {
   // in the OG image URL so Kakao does not reuse a preview from an older design.
   // Stable latest.jpg avoids broken previews if a scheduled update runs late.
   const shareUrl = new URL(_request.url);
+  const answerDate = shareUrl.searchParams.get('quiz') || '';
+  const answerDay = new Date(answerDate+'T00:00:00Z');
+  const directAnswer = shareUrl.searchParams.get('answer') === '1' &&
+    !shareUrl.searchParams.has('admin') && /^\d{4}-\d{2}-\d{2}$/.test(answerDate) &&
+    Number.isFinite(+answerDay) && answerDay.toISOString().slice(0,10) === answerDate;
+  const preserveAnswer = (canonical: URL) => {
+    if(directAnswer){canonical.searchParams.set('quiz',answerDate);canonical.searchParams.set('answer','1');}
+    return canonical;
+  };
   const shareRevision = shareUrl.searchParams.get('kakao') || '';
   const safeRevision = /^[a-zA-Z0-9_-]{1,100}$/.test(shareRevision) ? shareRevision : '';
   const imageVersion = safeRevision || ('daily-' + kstDate());
@@ -37,6 +46,7 @@ export default async (_request: Request, context: any) => {
     const canonical = new URL('/', shareUrl.origin);
     canonical.searchParams.set(shareCard.promo?'promo':'quiz', shareCard.date);
     canonical.searchParams.set('card', shareCard.card);
+    preserveAnswer(canonical);
     const escaped = canonical.href.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
     html = html.replace(/(<meta\s+property=["']og:url["'] content=")[^"]*(")/i, (_, first, last) => first + escaped + last);
   } else if (shareCard) {
@@ -65,8 +75,8 @@ export default async (_request: Request, context: any) => {
           imageUrl = daily.href;
           const canonical = new URL('/', shareUrl.origin);
           canonical.searchParams.set('kakao', 'weekly-' + dailyRevision);
-          html = html.replace(/(<meta\s+property=["']og:url["'] content=")[^"]*(")/i,
-            (_, first, last) => first + canonical.href + last);
+          const canonicalHref=preserveAnswer(canonical).href.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+          html = html.replace(/(<meta\s+property=["']og:url["'] content=")[^"]*(")/i, (_, first, last) => first + canonicalHref + last);
         }
       }
     } catch {
@@ -74,6 +84,15 @@ export default async (_request: Request, context: any) => {
     }
   }
 
+  if(directAnswer && !shareCard){
+    const canonical = preserveAnswer(new URL('/', shareUrl.origin));
+    if(safeRevision)canonical.searchParams.set('kakao',safeRevision);
+    const current=html.match(/<meta\s+property=["']og:url["'] content="([^"]*)"/i);
+    if(!current || !current[1].includes('answer=1')){
+      const escaped=canonical.href.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+      html=html.replace(/(<meta\s+property=["']og:url["'] content=")[^"]*(")/i,(_,first,last)=>first+escaped+last);
+    }
+  }
   if (imageUrl) {
     const escaped = imageUrl.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
     const tag = `<meta property="og:image" content="${escaped}">`;

@@ -268,10 +268,12 @@ for(const {id,field,form,store} of artwork){
   });
 }
 $('copy').onclick=async()=>{
-  const url=new URL('/#daily-quiz',location.origin);
   const date=$('date').value;
-  if(entryForDate(date))url.searchParams.set('quiz',date);
-  try{await navigator.clipboard.writeText(url.href);note('홈페이지 링크를 복사했습니다.');}
+  if(!entryForDate(date)){note('먼저 선택 날짜의 퀴즈를 저장하세요.');return;}
+  const url=new URL('/',location.origin);
+  url.searchParams.set('quiz',date);
+  url.searchParams.set('answer','1');
+  try{await navigator.clipboard.writeText(url.href);note('선택 날짜 정답 바로가기 링크를 복사했습니다.');}
   catch{note(url.href);}
 };
 try{

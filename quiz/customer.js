@@ -9,6 +9,26 @@ const timestamp=query&&/^\d{4}-\d{2}-\d{2}$/.test(query)?Date.parse(query+'T00:0
 const requested=Number.isFinite(timestamp)&&new Date(timestamp).toISOString().slice(0,10)===query?query:null;
 let date, revision, refreshId=0, interaction=0, artKey, artUrl, artRequest=0;
 let answerUrl, offerLink;
+const direct=!!document.body?.hasAttribute('data-quiz-direct');
+const notice=direct?document.getElementById('quiz-direct-notice'):null;
+const retry=direct?document.getElementById('quiz-direct-retry'):null;
+let autoKey=null;
+const publicAt=requested?Date.parse(requested+'T07:00:00+09:00'):NaN;
+function directNotice(title,description='',canRetry=false){
+  if(!notice)return;
+  notice.querySelector('strong').textContent=title;
+  notice.querySelector('p').textContent=description;
+  notice.hidden=false;
+  retry.hidden=!canRetry;
+}
+function resetDirectCard(){
+  if(!direct)return;
+  const card=$('answer-offer-card');
+  $('answer-zoom').append($('answer-image'));
+  $('answer-zoom').hidden=false;
+  $('answer-zoom-secondary').hidden=true;
+  card.hidden=true;card.removeAttribute('href');$('answer-offer-label').textContent='';
+}
 function renderVehicleOffer(raw){
   offerLink?.remove();offerLink=null;
   const href=vehicleOfferUrl(raw);if(!href)return;
@@ -26,6 +46,7 @@ async function read(args) {
 }
 const reset=()=>{
   offerLink?.remove();offerLink=null;
+  resetDirectCard();
   $('answer-dialog').close();
   $('answer-figure').hidden=true;
   $('answer-image').removeAttribute('src');
@@ -51,10 +72,14 @@ function renderQuestion(question){
 }
 async function refresh(){
   const id=++refreshId;
+  if(direct && !requested){root.hidden=true;directNotice('퀴즈 날짜를 확인해 주세요.','관리자에서 복사한 날짜별 정답 링크를 이용해 주세요.');return;}
+  if(direct && Date.now()<publicAt){
+    root.hidden=true;directNotice(requested+' 정답은 오전 7시에 공개됩니다.','공개 시간이 되면 자동으로 정답을 불러옵니다.');return;
+  }
   try{
     const quiz=await read({p_reveal:false,p_day:requested});
     if(id!==refreshId)return;
-    if(!quiz){date=null;interaction++;reset();setArtwork(null);root.hidden=true;return;}
+    if(!quiz||(direct&&quiz.date!==requested)){date=null;autoKey=null;interaction++;reset();setArtwork(null);root.hidden=true;directNotice('해당 날짜의 퀴즈가 아직 등록되지 않았습니다.','잠시 후 다시 확인해 주세요.',true);return;}
     if(date!==quiz.date||revision!==quiz.revision){interaction++;reset();}
     date=quiz.date;
     revision=quiz.revision;
@@ -66,7 +91,13 @@ async function refresh(){
     root.style.setProperty('--quiz-background',style.background);
     root.style.setProperty('--quiz-size',style.size+'px');
     root.hidden=false;
+    if(direct){
+      const key=date+'|'+String(revision??'');
+      if(autoKey!==key){notice.hidden=true;retry.hidden=true;autoKey=key;await revealAnswer();}
+      else if(!$('result').hidden){notice.hidden=true;retry.hidden=true;}
+    }
   }catch{
+    if(direct)directNotice('퀴즈를 불러오지 못했습니다.','잠시 후 다시 확인해 주세요.',true);
     // The customer homepage still works if quiz storage is unavailable.
   }
 }
@@ -110,7 +141,13 @@ async function showAnswerImage(key,shownDate,id){
     $('answer-download').href=answerUrl;
     $('answer-download').download='kkomi-answer-'+shownDate+'.'+key.split('.').at(-1);
     $('answer-figure').hidden=false;
-    if(offerLink)$('answer-figure').insertBefore(offerLink,$('answer-figure').querySelector('figcaption'));
+    if(offerLink&&direct){
+      const card=$('answer-offer-card'),label=$('answer-offer-label');
+      card.href=offerLink.href;card.setAttribute('aria-label',offerLink.textContent);
+      label.textContent=offerLink.textContent;card.insertBefore(image,label);
+      $('answer-zoom').hidden=true;$('answer-zoom-secondary').hidden=false;
+      card.hidden=false;offerLink.remove();
+    }else if(offerLink)$('answer-figure').insertBefore(offerLink,$('answer-figure').querySelector('figcaption'));
     $('answer-status').textContent='';
   }catch{
     if(id!==interaction)return;
@@ -123,13 +160,20 @@ async function showAnswerImage(key,shownDate,id){
 $('answer-zoom').addEventListener('click',()=>{
   if(answerUrl)$('answer-dialog').showModal();
 });
-$('reveal').addEventListener('click',async()=>{
+if(direct)$('answer-zoom-secondary').addEventListener('click',()=>{
+  if(answerUrl)$('answer-dialog').showModal();
+});
+async function revealAnswer(){
+  if(direct&&(!requested||date!==requested||Date.now()<publicAt))return;
   const btn=$('reveal'), shownDate=date, id=++interaction;
   btn.disabled=true;
   try{
     const quiz=await read({p_reveal:true,p_day:shownDate});
     if(id!==interaction)return;
-    if(!quiz){await refresh();return;}
+    if(!quiz||(direct&&quiz.date!==requested)){
+      if(direct){directNotice('정답이 아직 공개되지 않았습니다.','잠시 후 다시 확인해 주세요.',true);return;}
+      await refresh();return;
+    }
     $('answer').textContent=quiz.answer;
     $('explanation').textContent=quiz.explanation;
     $('explanation').hidden=!!artworkType(quiz.answerArt);
@@ -154,9 +198,11 @@ $('reveal').addEventListener('click',async()=>{
     btn.setAttribute('aria-expanded','true');
     btn.hidden=true;
     void showAnswerImage(quiz.answerArt,shownDate,id);
-  }catch{$('status').textContent='정답을 불러오지 못했습니다. 다시 시도해 주세요.';}
+  }catch{$('status').textContent='정답을 불러오지 못했습니다. 다시 시도해 주세요.';if(direct)directNotice('정답을 불러오지 못했습니다.','다시 확인하기를 눌러 주세요.',true);}
   finally{btn.disabled=false;}
-});
+}
+$('reveal').addEventListener('click',revealAnswer);
+if(direct)retry.addEventListener('click',()=>{autoKey=null;void refresh();});
 await refresh();
 function refreshIfVisible(){if(!document.hidden)void refresh();}
 // Align refreshes to the minute so a visible tab can switch at Korean midnight.
