@@ -3,13 +3,15 @@
 export function bindPasswordChange(auth,document){
  const e=id=>document.getElementById(id);
  const dialog=e('password-dialog'),form=e('password-form'),trigger=e('password-change');
- const pass=e('new-password'),confirm=e('confirm-password'),code=e('password-code');
+ const pass=e('new-password'),confirm=e('confirm-password'),code=e('password-code'),show=e('password-show');
  const verify=e('password-verify'),send=e('password-send-code'),status=e('password-status');
  const submit=e('password-submit'),close=e('password-close');
  let active=false,busy=false,targetId=null,verification=false,finished=false;
  const say=(message,error=false)=>{status.textContent=message;status.dataset.error=String(error);};
- const wipe=()=>{pass.value='';confirm.value='';code.value='';};
- const lock=value=>{busy=value;submit.disabled=value||finished;close.disabled=value;send.disabled=value;pass.disabled=value||finished;confirm.disabled=value||finished;code.disabled=value;};
+ const mask=()=>{show.checked=false;pass.type='password';confirm.type='password';};
+ show.addEventListener('change',()=>{const type=show.checked?'text':'password';pass.type=type;confirm.type=type;});
+ const wipe=()=>{pass.value='';confirm.value='';code.value='';mask();};
+ const lock=value=>{busy=value;submit.disabled=value||finished;close.disabled=value;send.disabled=value;pass.disabled=value||finished;confirm.disabled=value||finished;code.disabled=value;show.disabled=value||finished;};
  const clear=()=>{wipe();targetId=null;verification=false;finished=false;verify.hidden=true;e('password-email').textContent='';say('');lock(false);};
  async function currentAdmin(){
   const {data,error}=await auth.getUser();
@@ -51,7 +53,7 @@ export function bindPasswordChange(auth,document){
   if(pass.value.length<12){say('12자 이상 새 비밀번호를 입력해 주세요.',true);return;}
   if(pass.value!==confirm.value){say('두 비밀번호가 일치하지 않습니다.',true);return;}
   if(verification&&!code.value.trim()){say('이메일 인증번호를 입력해 주세요.',true);return;}
-  lock(true);
+  mask();lock(true);
   try{
    if(!await checkTarget()){say('관리자 인증이 만료되었거나 계정이 변경되었습니다. 저장하지 않았습니다.',true);finished=true;return;}
    const attributes={password:pass.value};
