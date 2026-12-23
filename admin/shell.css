@@ -37,3 +37,7 @@ body > main {padding-top:12px}
 }
 
 .layout.share-editor-only{grid-template-columns:minmax(0,1fr)}
+
+#password-dialog{width:min(480px,94vw);max-height:92dvh;border:1px solid #b3cdd4;border-radius:12px;padding:20px;color:#183745;background:#fff;overflow:auto}
+#password-dialog::backdrop{background:#173e4988}
+#password-form{display:grid;gap:12px} #password-form h2,#password-form p{margin:0} #password-form label{display:grid;gap:5px} #password-form input{width:100%;box-sizing:border-box} #password-verify{display:grid;gap:8px} #password-status{min-height:1.4em;color:#184e65} #password-status[data-error=true]{color:#9b2436} #password-status[data-error=false]{color:#126348} #headerActions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px} #password-change{white-space:nowrap}
