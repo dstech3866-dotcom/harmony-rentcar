@@ -39,7 +39,7 @@
     const c = row.cells;
     const comparison=row.dataset.hLeaseComparison==='1';
     const model = c[3].cloneNode(true);
-    model.querySelectorAll('.muted,.harmony-product-badge,.promo-mark').forEach(n=>n.remove());
+    model.querySelectorAll('.muted,.harmony-product-badge,.promo-mark,.h-lowest-conditions').forEach(n=>n.remove());
     const title = model.textContent.trim() || '차종 정보 확인';
     const product = c[3].querySelector('.harmony-product-badge')?.textContent.trim() || '렌트·리스';
     const category = ({
@@ -53,6 +53,13 @@
     top.append(el('span','h-mobile-card-badge',category[1]),el('span','h-mobile-card-plate',read(c[0])));
     const isUsed=category[0].startsWith('used-');
     card.append(top,el('h3','h-mobile-card-title',title),el('p','h-mobile-card-meta',isUsed?read(c[2]):read(c[1])+' · '+read(c[2])));
+    // Preserve the exact detailed row's styled contract badges separately from the title.
+    // Comparison terms retain their own badges inside the cloned term list below.
+    for (const source of c[3].querySelectorAll('.h-lowest-conditions')) {
+      const conditions=source.cloneNode(true);
+      conditions.style.margin='4px 0 9px';
+      card.append(conditions);
+    }
     const facts=el('dl','h-mobile-card-facts');
     if(isUsed)facts.append(fact('연식',read(c[1])),fact('현재 주행거리',read(c[6])));
     if(comparison){
