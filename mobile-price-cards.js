@@ -58,14 +58,33 @@ function makeCard({row,cells:c,comparison},wrap){
  const card=el('article','h-mobile-card h-mobile-'+category[0]);
  const top=el('div','h-mobile-card-top');top.append(el('span','h-mobile-card-badge',category[1]),el('span','h-mobile-card-plate',cleanPlate(c[0])));
  const modelCell=c[3].cloneNode(true);modelCell.querySelectorAll('.harmony-product-badge').forEach(n=>n.remove());
- const model=read(modelCell);let brand='',modelName='';
+ const model=read(modelCell);let brand='',modelName='',groupConditions=null,foundModel=false;
  for(let n=wrap.previousElementSibling;n;n=n.previousElementSibling){
-  if(!modelName&&n.classList.contains('model-title'))modelName=(n.firstChild?.textContent||'').replace(/\s*·\s*\d+대\s*$/,'').trim();
+  if(!foundModel&&n.classList.contains('model-title')){
+   foundModel=true;modelName=(n.firstChild?.textContent||'').replace(/\s*·\s*\d+대\s*$/,'').trim();
+   groupConditions=n.querySelector('.vc-customer');
+  }
   if(n.classList.contains('brand-title')){brand=read(n);break}
  }
  const title=[brand,modelName&&!model.includes(modelName)?modelName:'',model].filter(Boolean).join(' · ');
  const isUsed=category[0].startsWith('used-');
  card.append(top,el('h3','h-mobile-card-title',title),el('p','h-mobile-card-meta',isUsed?read(c[2]):read(c[1])+' · '+read(c[2])));
+ // Simple view mirrors only the exact model group's confirmed customer badges.
+ // Never infer eligibility from price or show badges from a neighboring model.
+ if(groupConditions){
+  const conditions=groupConditions.cloneNode(true);
+  conditions.style.margin='4px 0 9px';
+  conditions.style.justifyContent='flex-start';
+  conditions.style.alignItems='flex-start';
+  conditions.style.flexDirection='row';
+  for(const chip of conditions.querySelectorAll('.vc-chip')){
+   chip.style.fontSize='var(--vc-mobile, .76rem)';
+   chip.style.maxWidth='100%';
+   chip.style.whiteSpace='normal';
+   chip.style.wordBreak='keep-all';
+  }
+  card.append(conditions);
+ }
  const annotation=el('div','h-mobile-card-annotation');
  for(const n of c[0].querySelectorAll('.h-promo-label,.h-promo-vehicle-note,.vehicle-note'))annotation.append(n.cloneNode(true));
  if(annotation.childNodes.length)card.append(annotation);
